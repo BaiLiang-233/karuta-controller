@@ -1,0 +1,21 @@
+# 运行时数据（首次启动会从 seed/ 生成）
+data/
+test-data/
+test-import/
+test-downloads/
+*.karuta
+*.log
+
+# 测试产生的临时截图
+screenshots/dev-*.png
+
+# 编辑器 / 系统文件
+.DS_Store
+Thumbs.db
+
+# Python 字节码
+__pycache__/
+*.pyc
+
+# 更新公告的文档生成脚本（公告本身不进公开仓库，脚本含本机路径）
+tools/docgen/

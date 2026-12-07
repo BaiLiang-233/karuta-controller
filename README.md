@@ -19,6 +19,29 @@
 - `.gitattributes` 固定 `start.cmd` 为 CRLF，避免 Windows 双击启动闪退。
 - `seed/` 示例音频是程序生成的静音占位，不含第三方曲目，可随仓库公开；`screenshots/` 是界面截图。不要 `git add -f data/`。
 
+### 构建测试分发包
+
+```powershell
+node tools/build.mjs            # 自带 Node 运行时，约 33 MB（zip）
+node tools/build.mjs --no-node  # 只带软件本体，约 0.4 MB（对方需自装 Node 20+）
+```
+
+产物在 `dist/`（已 gitignore），结构是**软件与数据分离**的：
+
+```text
+karuta-controller-v0.2.1-test/
+├─ start.cmd          双击启动
+├─ 测试说明.md         给测试员看的说明
+├─ 更新公告.docx       根目录存在对应版本公告时自动附上
+├─ node/node.exe      自带运行时
+├─ app/               软件本体：升级时只替换这个目录
+└─ data/              首次启动自动创建（卡库 + 媒体）
+```
+
+- 包里**不含 `seed/`**，所以首次启动是空卡库；也不含 `data/`、`test/`、`screenshots/`。
+- `start.cmd` 把 `DATA_DIR` 指向包根的 `data/`，测试员的数据与软件目录天然分开；备份/迁移只需打包 `data/`。
+- 支持 `set PORT=4781` 换端口后再启动。
+
 ---
 
 ## 快速开始

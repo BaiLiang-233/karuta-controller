@@ -15,6 +15,7 @@
     "test:mapping": "node test/mapping.mjs",
     "test:batch": "node test/batch.mjs",
     "test:rules": "node test/rules.mjs",
+    "build": "node tools/build.mjs",
     "seed": "python tools/gen_assets.py"
   },
   "engines": {

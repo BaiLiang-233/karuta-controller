@@ -73,6 +73,7 @@ export function renderEditor(view, cardId) {
         <span class="save-state" id="saveState"></span>
         <span class="top-spacer"></span>
         <button class="btn btn--small btn--ghost is-hidden" id="exportCard" type="button">${icon('download')}导出卡包</button>
+        <button class="btn btn--small btn--ghost is-hidden" id="exportCardLossless" type="button">${icon('wave')}无损导出</button>
         <button class="btn btn--small btn--ghost" id="duplicateCard" type="button">${icon('copy')}复制</button>
         <button class="btn btn--small btn--ghost btn--danger-ghost" id="deleteCard" type="button">${icon('trash')}删除</button>
       </div>
@@ -212,6 +213,8 @@ export function renderEditor(view, cardId) {
     badge.className = 'type-pill-wrap';
     const exportBtn = view.querySelector('#exportCard');
     if (exportBtn) exportBtn.classList.toggle('is-hidden', currentType !== 'terminal');
+    const losslessBtn = view.querySelector('#exportCardLossless');
+    if (losslessBtn) losslessBtn.classList.toggle('is-hidden', currentType !== 'terminal');
     const autoOption = view.querySelector('#typeSelect option[value=""]');
     if (autoOption) autoOption.textContent = `自动判定（${currentMeta.label}）`;
     view.querySelector('#derivedHint').innerHTML = card.typeOverride
@@ -912,6 +915,14 @@ export function renderEditor(view, cardId) {
       return;
     }
     exportTerminalWithUI(card.id);
+  });
+
+  view.querySelector('#exportCardLossless').addEventListener('click', () => {
+    if (typeOf(card) !== 'terminal') {
+      toast('只有终端卡可以导出为迁移卡包', { kind: 'warn' });
+      return;
+    }
+    exportTerminalWithUI(card.id, { compress: false });
   });
 
   view.querySelector('#deleteCard').addEventListener('click', async () => {

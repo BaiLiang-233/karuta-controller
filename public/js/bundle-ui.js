@@ -9,6 +9,7 @@ import {
 const PHASE_LABEL = {
   collect: '正在收集映入链…',
   media: '正在打包媒体…',
+  compress: '正在压缩音频…',
   pack: '正在生成卡包…',
   read: '正在读取卡包…',
   cards: '正在写入牌库…',
@@ -35,6 +36,7 @@ function progressNode() {
       status.textContent = PHASE_LABEL[progress.phase] || '处理中…';
       bar.style.width = `${pct}%`;
       if (progress.phase === 'media' && total) meta.textContent = `${current} / ${total}`;
+      else if (progress.phase === 'compress' && total) meta.textContent = `${current} / ${total} · 裁到 2 分钟、压到 4 MB 以内`;
       else if (progress.phase === 'collect') meta.textContent = '递归展开一级映入、映入的映入…';
       else if (progress.phase === 'pack') meta.textContent = '媒体将以内嵌方式写入单文件';
       else if (progress.phase === 'read') meta.textContent = '校验格式与终端卡根节点…';
@@ -44,30 +46,38 @@ function progressNode() {
   };
 }
 
-export async function exportTerminalWithUI(terminalId) {
+export async function exportTerminalWithUI(terminalId, { compress = true } = {}) {
   const progress = progressNode();
   progress.update({ phase: 'collect' });
   const modal = openModal({
-    title: '导出终端卡包',
-    subtitle: 'MIGRATION / EXPORT',
+    title: compress ? '导出终端卡包' : '无损导出终端卡包',
+    subtitle: compress ? 'MIGRATION / EXPORT' : 'MIGRATION / EXPORT · LOSSLESS',
     content: progress.node,
     size: 's',
     dismissible: false,
   });
   try {
     const bundle = await buildTerminalBundle(terminalId, {
+      compressAudio: compress,
       onProgress: (value) => progress.update(value),
     });
     progress.update({ phase: 'pack', current: 1, total: 1 });
-    const { filename, size } = downloadBundle(bundle);
+    const { filename, size } = downloadBundle(bundle, { suffix: compress ? '' : '（无损）' });
     modal.close();
     const extras = [];
+    if (bundle.compressedAudio) extras.push(`压缩 ${bundle.compressedAudio} 段音频`);
+    else if (!compress) extras.push('原始音频未压缩');
     if (bundle.droppedLinks) extras.push(`移除 ${bundle.droppedLinks} 条卡包外映出`);
     if (bundle.missingMedia) extras.push(`跳过 ${bundle.missingMedia} 个缺失媒体`);
     toast(`已导出「${bundle.rootName}」：${bundle.cards.length} 张卡 · ${formatBytes(size)}${extras.length ? ` · ${extras.join(' / ')}` : ''}`, {
       kind: 'success',
       ms: 5200,
     });
+    if (!compress && size > 256 * 1024 * 1024) {
+      toast(`无损包 ${formatBytes(size)} 超过 256 MB 导入上限，可能无法再导入`, {
+        kind: 'warn', title: '包体过大', ms: 6500,
+      });
+    }
     void filename;
   } catch (err) {
     modal.close();
@@ -77,6 +87,9 @@ export async function exportTerminalWithUI(terminalId) {
 
 export async function importTerminalWithUI(file, { onImported = null } = {}) {
   if (!file) return;
+  if (file.size > 150 * 1024 * 1024) {
+    toast(`卡包约 ${formatBytes(file.size)}，解析需要一些时间，请不要关闭页面`, { kind: 'info', ms: 4200 });
+  }
   const progress = progressNode();
   progress.update({ phase: 'read' });
   const modal = openModal({

@@ -71,7 +71,7 @@ function itemMarkup(card) {
         <span class="lib-relations">${relation}</span>
       </div>
       <div class="lib-actions">
-        ${type === 'terminal' ? `<button type="button" class="icon-action" data-action="export" title="导出终端卡包">${icon('download')}</button>` : ''}
+        ${type === 'terminal' ? `<button type="button" class="icon-action" data-action="export" title="导出终端卡包（音频压缩）">${icon('download')}</button><button type="button" class="icon-action" data-action="export-lossless" title="无损导出（保留原始音频）">${icon('wave')}</button>` : ''}
         <button type="button" class="icon-action" data-action="edit" title="编辑">${icon('edit')}</button>
         <button type="button" class="icon-action" data-action="duplicate" title="复制">${icon('copy')}</button>
         <button type="button" class="icon-action icon-action--danger" data-action="delete" title="删除">${icon('trash')}</button>
@@ -222,6 +222,11 @@ export function renderLibrary(view) {
     if (action === 'export') {
       event.stopPropagation();
       exportTerminalWithUI(id);
+      return;
+    }
+    if (action === 'export-lossless') {
+      event.stopPropagation();
+      exportTerminalWithUI(id, { compress: false });
       return;
     }
     if (action === 'edit' || (!action && event.target.closest('.lib-card-wrap'))) {

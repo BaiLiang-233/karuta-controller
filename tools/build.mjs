@@ -24,7 +24,9 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 const VERSION = pkg.version;
 const WITH_NODE = !process.argv.includes('--no-node');
 
-const DIST = path.join(ROOT, 'dist');
+const DIST = process.env.BUILD_DIST
+  ? path.resolve(process.env.BUILD_DIST)
+  : path.join(ROOT, 'dist');
 const NAME = `karuta-controller-v${VERSION}-test`;
 const OUT = path.join(DIST, NAME);
 const ZIP = path.join(DIST, `${NAME}.zip`);
@@ -33,7 +35,22 @@ const ZIP = path.join(DIST, `${NAME}.zip`);
 const RUNTIME_FILES = ['server.mjs', 'package.json', 'README.md'];
 
 function rmrf(target) {
-  fs.rmSync(target, { recursive: true, force: true });
+  fs.rmSync(target, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+}
+
+/** 只清 dist 里的子项，避免对 dist 目录本身 rm 时被外部占用卡住 */
+function cleanDist() {
+  if (!fs.existsSync(DIST)) return [];
+  const failed = [];
+  for (const entry of fs.readdirSync(DIST)) {
+    const full = path.join(DIST, entry);
+    try {
+      rmrf(full);
+    } catch {
+      failed.push(full);
+    }
+  }
+  return failed;
 }
 
 function copyTree(from, to) {
@@ -47,7 +64,12 @@ function banner(text) {
 /* ---------------- 目录 ---------------- */
 
 banner(`准备 dist/${NAME}`);
-rmrf(DIST);
+const locked = cleanDist();
+if (locked.length) {
+  console.warn('[build] 以下旧产物无法删除（可能被资源管理器或预览占用），已跳过：');
+  for (const item of locked) console.warn(`        ${item}`);
+  console.warn('[build] 如果旧 zip 占用中，新 zip 会写入失败；关掉预览后重跑即可。');
+}
 fs.mkdirSync(OUT, { recursive: true });
 
 const appDir = path.join(OUT, 'app');

@@ -29,7 +29,7 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const PORT = Number(process.env.PORT || 4780);
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_UPLOAD = 32 * 1024 * 1024; // 32 MB
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -51,12 +51,13 @@ const MIME = {
   '.oga': 'audio/ogg',
   '.flac': 'audio/flac',
   '.webm': 'audio/webm',
+  '.aac': 'audio/aac',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
   '.md': 'text/markdown; charset=utf-8',
 };
 
-const AUDIO_EXT = new Set(['.wav', '.mp3', '.m4a', '.ogg', '.oga', '.flac', '.webm']);
+const AUDIO_EXT = new Set(['.wav', '.mp3', '.m4a', '.ogg', '.oga', '.flac', '.webm', '.aac']);
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg']);
 
 /* ------------------------------------------------------------------ */
@@ -147,6 +148,7 @@ function extensionFor(mime = '', filename = '') {
   if (m.includes('svg')) return '.svg';
   if (m.includes('gif')) return '.gif';
   if (m.includes('mpeg')) return '.mp3';
+  if (m.includes('aac')) return '.aac';
   if (m.includes('mp4')) return '.m4a';
   if (m.includes('ogg')) return '.ogg';
   if (m.includes('flac')) return '.flac';

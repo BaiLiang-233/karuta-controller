@@ -9,9 +9,12 @@ import {
   state, getCard, incoming, typeOf, normalizeCard, addCards, flushSave,
 } from './store.js';
 import { uid } from './ui.js';
+import { shrinkAudio, AUDIO_MAX_BYTES, AUDIO_MAX_SECONDS } from './audio-shrink.js';
 
 export const BUNDLE_FORMAT = 'karuta-terminal-bundle';
 export const BUNDLE_VERSION = 1;
+/** 单个卡包文件上限（V0.2.2 由 120 MB 提高到 256 MB） */
+export const BUNDLE_MAX_BYTES = 256 * 1024 * 1024;
 
 /* ------------------------------------------------------------------ */
 /* 媒体工具                                                            */
@@ -57,8 +60,30 @@ function mimeFromUrl(url) {
   const ext = (url.split('?')[0].split('.').pop() || '').toLowerCase();
   return ({
     png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml',
-    wav: 'audio/wav', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', oga: 'audio/ogg', flac: 'audio/flac', webm: 'audio/webm',
+    wav: 'audio/wav', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', oga: 'audio/ogg', flac: 'audio/flac',
+    webm: 'audio/webm', aac: 'audio/aac',
   }[ext] || 'application/octet-stream');
+}
+
+/** 上传时按媒体真实 MIME 纠正扩展名：压缩后的 AAC 不能沿用 .mp3 名字 */
+const MIME_EXT = {
+  'audio/aac': '.aac',
+  'audio/mp4': '.m4a',
+  'audio/webm': '.webm',
+  'audio/ogg': '.ogg',
+  'audio/mpeg': '.mp3',
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/svg+xml': '.svg',
+};
+
+function filenameForUpload(url, mime) {
+  const name = filenameFromUrl(url);
+  const ext = MIME_EXT[mime];
+  if (!ext) return name;
+  return `${name.replace(/\.[^.]+$/, '')}${ext}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -89,7 +114,7 @@ function getIncomingCount(cardId, cards) {
   return cards.filter((card) => card.links.includes(cardId)).length;
 }
 
-export async function buildTerminalBundle(terminalId, { onProgress = () => {} } = {}) {
+export async function buildTerminalBundle(terminalId, { onProgress = () => {}, compressAudio = true } = {}) {
   const root = getCard(terminalId);
   if (!root) throw new Error('找不到这张终端卡');
   if (typeOf(root) !== 'terminal') throw new Error('只有终端卡可以导出为迁移卡包');
@@ -109,6 +134,8 @@ export async function buildTerminalBundle(terminalId, { onProgress = () => {} } 
 
   const media = {};
   const missingMedia = [];
+  const shrunk = new Map();
+  let compressedAudio = 0;
   let index = 0;
   for (const url of mediaUrls) {
     index += 1;
@@ -116,9 +143,21 @@ export async function buildTerminalBundle(terminalId, { onProgress = () => {} } 
     try {
       const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) throw new Error(`媒体文件不可用（${res.status}）`);
-      const blob = await res.blob();
+      let blob = await res.blob();
+      let mime = blob.type || mimeFromUrl(url);
+      if (compressAudio && mime.startsWith('audio/')) {
+        // 导出前按设计压缩：裁到 2 分钟、压到 4 MB 以内
+        onProgress({ phase: 'compress', current: index, total: mediaUrls.size, label: url });
+        const result = await shrinkAudio(blob);
+        if (result.changed) {
+          blob = result.blob;
+          mime = result.mime;
+          shrunk.set(url, result);
+          compressedAudio += 1;
+        }
+      }
       media[url] = {
-        mime: blob.type || mimeFromUrl(url),
+        mime,
         dataUrl: await blobToDataUrl(blob),
       };
     } catch {
@@ -141,7 +180,20 @@ export async function buildTerminalBundle(terminalId, { onProgress = () => {} } 
       clone.appearance.image = null;
       clone.appearance.crop = { scale: 1, x: 0, y: 0 };
     }
-    clone.ext = (clone.ext || []).filter((ext) => ext.url && media[ext.url]);
+    clone.ext = (clone.ext || [])
+      .filter((ext) => ext.url && media[ext.url])
+      .map((ext) => {
+        const result = shrunk.get(ext.url);
+        if (!result) return ext;
+        const durationMs = result.durationMs || Number(ext.durationMs) || 0;
+        return {
+          ...ext,
+          mime: result.mime,
+          size: result.size,
+          durationMs,
+          startMs: Math.max(0, Math.min(Number(ext.startMs) || 0, Math.max(0, durationMs - 1000))),
+        };
+      });
     return clone;
   });
 
@@ -149,12 +201,15 @@ export async function buildTerminalBundle(terminalId, { onProgress = () => {} } 
     format: BUNDLE_FORMAT,
     version: BUNDLE_VERSION,
     app: 'karuta-controller',
-    appVersion: '0.2.1',
+    appVersion: '0.2.2',
     exportedAt: new Date().toISOString(),
     rootId: root.id,
     rootName: root.name,
     cardCount: outCards.length,
     mediaCount: Object.keys(media).length,
+    compressedAudio,
+    lossless: !compressAudio,
+    audioRule: { maxSeconds: AUDIO_MAX_SECONDS, maxBytes: AUDIO_MAX_BYTES },
     droppedLinks,
     missingMedia: missingMedia.length,
     cards: outCards,
@@ -162,9 +217,9 @@ export async function buildTerminalBundle(terminalId, { onProgress = () => {} } 
   };
 }
 
-export function downloadBundle(bundle) {
+export function downloadBundle(bundle, { suffix = '' } = {}) {
   const name = String(bundle.rootName || '终端卡').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 60);
-  const filename = `${name}.karuta`;
+  const filename = `${name}${suffix}.karuta`;
   const json = JSON.stringify(bundle);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -216,7 +271,9 @@ function validateBundle(bundle) {
  */
 export async function importTerminalBundle(file, { onProgress = () => {} } = {}) {
   if (!file) throw new Error('未选择卡包文件');
-  if (file.size > 120 * 1024 * 1024) throw new Error('卡包超过 120 MB，无法导入');
+  if (file.size > BUNDLE_MAX_BYTES) {
+    throw new Error(`卡包超过 ${Math.round(BUNDLE_MAX_BYTES / 1048576)} MB，无法导入`);
+  }
 
   onProgress({ phase: 'read', current: 0, total: 0 });
   const text = await file.text();
@@ -237,8 +294,9 @@ export async function importTerminalBundle(file, { onProgress = () => {} } = {})
     onProgress({ phase: 'media', current: index, total: entries.length, label: url });
     try {
       if (!item?.dataUrl) throw new Error('缺少媒体数据');
-      const blob = dataUrlToBlob(item.dataUrl, item.mime || mimeFromUrl(url));
-      const uploaded = await api.upload(blob, filenameFromUrl(url));
+      const mime = item.mime || mimeFromUrl(url);
+      const blob = dataUrlToBlob(item.dataUrl, mime);
+      const uploaded = await api.upload(blob, filenameForUpload(url, blob.type || mime));
       mediaMap.set(url, uploaded.url);
     } catch {
       skippedMedia += 1;

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   可视化歌牌控制器 · V0.2.0
+   可视化歌牌控制器 · V0.2.1
    构成主义 × 现代主义界面
    ========================================================================== */
 
@@ -523,6 +523,16 @@ code { font-family: "Cascadia Code", "Consolas", monospace; background: rgba(23,
   will-change: transform;
 }
 .kcard-art svg { width: 100%; height: 100%; display: block; }
+
+/* 音频卡借用映出对象的卡图：压暗 50%，与原卡区分 */
+.kcard--derived .kcard-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(23, 21, 18, 0.5);
+  pointer-events: none;
+}
 
 .kcard-frame { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .border-shu .kcard-frame {
@@ -2185,6 +2195,21 @@ body[data-view="table"] .view { max-width: none; min-height: 100vh; padding: 0; 
 .rail-note { display: flex; gap: 6px; align-items: center; margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(241, 232, 214, 0.1); font-size: 8px; color: rgba(241, 232, 214, 0.35); }
 .rail-note .icon { width: 12px; height: 12px; }
 
+/* 管理员（不参与计分） */
+.admin-players { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(241, 232, 214, 0.18); }
+.admin-player {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid rgba(198, 58, 43, 0.45);
+  background: rgba(198, 58, 43, 0.1);
+}
+.admin-player::before { content: ""; width: 3px; height: 12px; background: var(--red); }
+.admin-player-name { font-size: 10.5px; color: var(--paper); }
+.admin-player small { font-family: var(--font-display); font-size: 7px; letter-spacing: 0.08em; color: rgba(241, 232, 214, 0.42); }
+.finish-admins { margin-top: 11px; font-size: 9px; color: var(--ink-3); }
+
 /* 判定栏 */
 .pickbar { display: none; position: absolute; left: 50%; bottom: 24px; z-index: 30; width: min(900px, calc(100% - 48px)); transform: translateX(-50%); }
 .pickbar.is-open { display: block; animation: rise 0.22s var(--ease); }
@@ -2448,3 +2473,7 @@ body[data-view="table"] .view { max-width: none; min-height: 100vh; padding: 0; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* 音频卡卡图跟随映出对象 */
+.field-note--accent { color: var(--red-deep); display: flex; gap: 5px; align-items: flex-start; }
+.field-note--accent .icon { width: 12px; height: 12px; flex: none; margin-top: 3px; }

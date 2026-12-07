@@ -1,8 +1,8 @@
 {
   "name": "karuta-controller",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
-  "description": "可视化歌牌控制器 V0.2.0 — 实体竞技歌牌流程管理软件",
+  "description": "可视化歌牌控制器 V0.2.1 — 实体竞技歌牌流程管理软件",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
@@ -14,6 +14,7 @@
     "test:bundle": "node test/bundle.mjs",
     "test:mapping": "node test/mapping.mjs",
     "test:batch": "node test/batch.mjs",
+    "test:rules": "node test/rules.mjs",
     "seed": "python tools/gen_assets.py"
   },
   "engines": {

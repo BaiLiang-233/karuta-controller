@@ -233,7 +233,8 @@ export function renderConfig(view) {
     body.innerHTML = `
       <div class="player-list" id="playerList"></div>
       <button class="btn btn--ghost btn--small" id="addPlayer" type="button" ${cfg.players.length >= 8 ? 'disabled' : ''}>${icon('plus')}添加玩家</button>
-      <p class="step-note">${icon('eye')}管理员可查看本回合答案与音频名、暂停音频、结束本回合或直接进入下一回合。</p>
+      <p class="step-note">${icon('eye')}管理员可查看本回合答案与音频名、暂停音频、结束本回合或直接进入下一回合；<b>管理员不参与计分，也不会被判定为得牌玩家</b>。</p>
+      <p class="step-note">${icon('info')}无管理员时至少 2 位玩家；有管理员时至少 1 位管理员 + 2 位玩家。</p>
     `;
     const list = body.querySelector('#playerList');
     cfg.players.forEach((player, index) => {
@@ -285,7 +286,7 @@ export function renderConfig(view) {
     });
 
     const admins = cfg.players.filter((p) => p.role === 'admin').length;
-    view.querySelector('#playerState').textContent = `${cfg.players.length} 人${admins ? ` · 管理员 ${admins}` : ''}`;
+    view.querySelector('#playerState').textContent = `${cfg.players.length - admins} 玩家${admins ? ` · ${admins} 管理员` : ''}`;
   }
 
   /* ---------------- 参数 ---------------- */
@@ -311,15 +312,22 @@ export function renderConfig(view) {
   function paintSummary() {
     const valid = (cfg.valid || []).length;
     const invalid = (cfg.invalid || []).length;
+    const players = cfg.players.filter((p) => p.role !== 'admin');
+    const adminList = cfg.players.filter((p) => p.role === 'admin');
     const reasons = [];
     if (!cfg.terminals.length) reasons.push('至少读取一张终端卡');
     else if (!valid) reasons.push('牌堆中没有可出题的卡牌');
     else if (valid < 2) reasons.push('有效卡牌不足 2 张');
-    if (!cfg.players.length) reasons.push('至少一位玩家');
-    if (cfg.players.some((p) => !p.name.trim())) reasons.push('玩家姓名不能为空');
+    if (!cfg.players.length) reasons.push('至少一位参与者');
+    if (cfg.players.some((p) => !p.name.trim())) reasons.push('参与者姓名不能为空');
+    if (players.length < 2) {
+      reasons.push(adminList.length
+        ? '至少需要 3 位参与者：1 位管理员 + 2 位玩家'
+        : '至少需要 2 位玩家（管理员不参与对局）');
+    }
 
     const canStart = reasons.length === 0;
-    const adminCount = cfg.players.filter((p) => p.role === 'admin').length;
+    const adminCount = adminList.length;
     view.querySelector('#summary').innerHTML = `
       <div class="summary-head">
         <span class="summary-kicker">READY CHECK / 开局检查</span>
@@ -330,7 +338,7 @@ export function renderConfig(view) {
         <div class="summary-row"><span>桌面牌堆</span><b>${valid} 张${invalid ? ` <i>跳过 ${invalid}</i>` : ''}</b></div>
         <div class="summary-row"><span>去重</span><b>${poolData.duplicates || 0} 张</b></div>
         <div class="summary-row"><span>桌面点位</span><b>P × ${valid}</b></div>
-        <div class="summary-row"><span>玩家</span><b>${cfg.players.length} 人${adminCount ? ` · 管理员 ${adminCount}` : ''}</b></div>
+        <div class="summary-row"><span>参与者</span><b>${players.length} 名玩家${adminCount ? ` · ${adminCount} 管理员` : ''}</b></div>
         <div class="summary-row"><span>每回合</span><b>${cfg.seconds} 秒</b></div>
       </div>
       <div class="summary-positions" aria-hidden="true">

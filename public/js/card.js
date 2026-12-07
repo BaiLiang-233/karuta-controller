@@ -72,12 +72,41 @@ export function defaultArt(type) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 卡图来源                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 卡牌实际显示的卡图。
+ * - 自己设了卡图就用自己；
+ * - 音频卡一旦建立了映出关系，卡图显示为「映出对象」的卡图（V0.2.1）。
+ *
+ * `derived: true` 表示这张图是借来的：牌面会压暗并强制墨线边框，和原卡区分开。
+ *
+ * @returns {{image: string, crop: object, derived: boolean}|null} null 表示用类型默认牌面
+ */
+export function cardArt(card) {
+  if (!card) return null;
+  if (card.appearance.image) {
+    return { image: card.appearance.image, crop: card.appearance.crop, derived: false };
+  }
+  if (typeOf(card) === 'audio') {
+    for (const id of card.links || []) {
+      const target = getCard(id);
+      if (target?.appearance?.image) {
+        return { image: target.appearance.image, crop: target.appearance.crop, derived: true };
+      }
+    }
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------------ */
 /* 牌面元素                                                            */
 /* ------------------------------------------------------------------ */
 
-function cropVars(card) {
-  const crop = card.appearance.crop || { scale: 1, x: 0, y: 0 };
-  return `--crop-s:${crop.scale};--crop-x:${crop.x}%;--crop-y:${crop.y}%;`;
+function cropVars(crop) {
+  const value = crop || { scale: 1, x: 0, y: 0 };
+  return `--crop-s:${value.scale};--crop-x:${value.x}%;--crop-y:${value.y}%;`;
 }
 
 export function cardEl(card, {
@@ -92,9 +121,12 @@ export function cardEl(card, {
   if (!card) return null;
   const type = typeOf(card);
   const meta = TYPE_META[type];
-  const border = card.appearance.border || 'shu';
+  const resolved = cardArt(card);
+  const derived = resolved?.derived === true;
+  // 借用映出对象的卡图时，边框固定墨线，和原卡区分开
+  const border = derived ? 'sumi' : (card.appearance.border || 'shu');
   const article = document.createElement('article');
-  article.className = `kcard kcard--${type} border-${border} ${className}`.trim();
+  article.className = `kcard kcard--${type} border-${border} ${derived ? 'kcard--derived' : ''} ${className}`.trim();
   article.dataset.cardId = card.id;
   article.setAttribute('aria-label', `${meta.label}：${card.name}`);
   if (title) article.title = title;
@@ -103,14 +135,14 @@ export function cardEl(card, {
 
   const art = document.createElement('div');
   art.className = 'kcard-art';
-  if (card.appearance.image) {
+  if (resolved) {
     const img = document.createElement('img');
-    img.src = card.appearance.image;
+    img.src = resolved.image;
     img.alt = '';
     img.loading = lazy ? 'lazy' : 'eager';
     img.decoding = 'async';
     img.draggable = false;
-    img.style.cssText = cropVars(card);
+    img.style.cssText = cropVars(resolved.crop);
     img.addEventListener('error', () => {
       img.remove();
       art.innerHTML = defaultArt(type);

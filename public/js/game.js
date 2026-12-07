@@ -1,7 +1,7 @@
 import {
   getCard, incoming, hintAudios, typeOf, TYPE_META, audioExts,
 } from './store.js';
-import { cardEl } from './card.js';
+import { cardEl, cardArt } from './card.js';
 import {
   esc, toast, icon, clamp, openModal, confirmDialog, splitSeconds, formatDuration,
 } from './ui.js';
@@ -51,6 +51,10 @@ const shuffle = (list) => {
 };
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+/** 参与对局的玩家：管理员不参与计分，也不参与抢牌（V0.2.1） */
+const scorers = () => G.players.filter((player) => player.role !== 'admin');
+const admins = () => G.players.filter((player) => player.role === 'admin');
 
 /* ------------------------------------------------------------------ */
 /* 生命周期                                                            */
@@ -102,6 +106,11 @@ export function beginGame(config) {
   }
   if (!Array.isArray(config.players) || config.players.length === 0) {
     toast('至少需要一位玩家才能开局', { kind: 'error' });
+    return false;
+  }
+  const scorerCount = config.players.filter((p) => p.role !== 'admin').length;
+  if (scorerCount < 2) {
+    toast('至少需要 2 位玩家（管理员不参与对局）', { kind: 'error' });
     return false;
   }
   const dropped = (config.cardIds || []).length - pool.length;
@@ -486,7 +495,7 @@ function paintZones() {
     <div class="excluded-list">
       ${excluded.slice(-4).map((entry) => {
         const card = getCard(entry.cardId);
-        return card ? `<span class="excluded-thumb" title="${esc(card.name)}">${card.appearance.image ? `<img src="${esc(card.appearance.image)}" alt="">` : `<i>${TYPE_META[typeOf(card)].short}</i>`}</span>` : '';
+        return card ? `<span class="excluded-thumb" title="${esc(card.name)}">${cardArt(card) ? `<img src="${esc(cardArt(card).image)}" alt="">` : `<i>${TYPE_META[typeOf(card)].short}</i>`}</span>` : '';
       }).join('') || '<span class="zone-empty">—</span>'}
     </div>
     <p class="zone-note">无人抢到的卡牌会停在这里。</p>
@@ -569,7 +578,7 @@ function paintBoard() {
   else if (G.phase === 'reveal') hint = '本回合已结束，稍后进入下一回合';
   else if (G.phase === 'finished') hint = '对局已结束';
   else if (G.phase === 'playing') {
-    const lockedCount = G.players.filter((player) => player.locked).length;
+    const lockedCount = scorers().filter((player) => player.locked).length;
     hint = lockedCount ? `${lockedCount} 位玩家本回合已出局` : '点击卡牌，选择抢到它的玩家';
   }
   G.dom.boardFoot.innerHTML = `
@@ -579,23 +588,24 @@ function paintBoard() {
 }
 
 function paintRails() {
-  const sorted = G.players;
+  const list = scorers();
+  const adminList = admins();
   G.dom.rail.innerHTML = `
-    <div class="rail-head"><span>玩家</span><small>${G.players.length} PLAYERS</small></div>
+    <div class="rail-head"><span>玩家</span><small>${list.length} PLAYERS${adminList.length ? ` · ${adminList.length} ADMIN` : ''}</small></div>
     <div class="player-stack">
-      ${sorted.map((player, index) => {
+      ${list.map((player, index) => {
         const inv = player.inventory.map((id) => getCard(id)).filter(Boolean);
-        const thumbs = inv.slice(0, 4).map((card) => (card.appearance.image
-          ? `<span class="inv-thumb" title="${esc(card.name)}"><img src="${esc(card.appearance.image)}" alt="" /></span>`
+        const thumbs = inv.slice(0, 4).map((card) => (cardArt(card)
+          ? `<span class="inv-thumb" title="${esc(card.name)}"><img src="${esc(cardArt(card).image)}" alt="" /></span>`
           : `<span class="inv-thumb inv-thumb--text" title="${esc(card.name)}"><i>${esc(TYPE_META[typeOf(card)].short)}</i></span>`)).join('');
         return `
-          <div class="player-card ${player.locked ? 'is-locked' : ''} ${player.role === 'admin' ? 'is-admin' : ''}" style="--pcolor:${player.color}">
+          <div class="player-card ${player.locked ? 'is-locked' : ''}" style="--pcolor:${player.color}">
             <span class="player-colorbar"></span>
             <div class="player-top">
               <span class="player-index">${String(index + 1).padStart(2, '0')}</span>
               <div class="player-name">
                 <b>${esc(player.name)}</b>
-                <small>${player.role === 'admin' ? '管理员 / ADMIN' : '玩家 / PLAYER'}</small>
+                <small>玩家 / PLAYER</small>
               </div>
               <div class="player-score"><b>${player.score}</b><span>分</span></div>
             </div>
@@ -608,6 +618,16 @@ function paintRails() {
         `;
       }).join('')}
     </div>
+    ${adminList.length ? `
+      <div class="admin-players">
+        ${adminList.map((player) => `
+          <div class="admin-player" style="--pcolor:${player.color}">
+            <span class="admin-player-name">${esc(player.name)}</span>
+            <small>管理员 · 不参与计分</small>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
     <div class="rail-note">${icon('info')}库存中的每张卡牌记 1 分</div>
   `;
 }
@@ -625,17 +645,19 @@ function paintPickbar() {
     bar.className = 'pickbar';
     return;
   }
-  const available = G.players.filter((player) => !player.locked);
+  const candidates = scorers();
+  const available = candidates.filter((player) => !player.locked);
+  const thumb = cardArt(card);
   bar.className = 'pickbar is-open';
   bar.innerHTML = `
     <div class="pickbar-inner">
       <div class="pickbar-card">
-        <span class="pickbar-thumb">${card.appearance.image ? `<img src="${esc(card.appearance.image)}" alt="">` : ''}</span>
+        <span class="pickbar-thumb">${thumb ? `<img src="${esc(thumb.image)}" alt="">` : ''}</span>
         <div><span>已选中</span><b>${esc(card.name)}</b></div>
       </div>
       <div class="pickbar-prompt">判定给哪位玩家？</div>
       <div class="pickbar-players">
-        ${G.players.map((player, index) => `
+        ${candidates.map((player, index) => `
           <button class="pick-player ${player.locked ? 'is-locked' : ''}" type="button"
                   data-action="pick" data-player="${player.id}"
                   style="--pcolor:${player.color}" ${player.locked ? 'disabled' : ''}>
@@ -838,7 +860,7 @@ function wrongPick(player, entry) {
   sfx.wrong();
   paintRails();
   paintPickbar();
-  const allLocked = G.players.every((item) => item.locked);
+  const allLocked = scorers().every((item) => item.locked);
   if (allLocked) {
     toast('所有玩家本回合均已出局', { kind: 'warn' });
     setTimeout(() => {
@@ -893,7 +915,7 @@ function selectCard(cardId) {
   if (G.phase !== 'playing' || G.round?.status !== 'playing') return;
   const entry = G.table.find((item) => item.cardId === cardId);
   if (!entry || entry.status !== 'table') return;
-  if (G.players.every((player) => player.locked)) return;
+  if (!scorers().some((player) => !player.locked)) return;
   G.selected = G.selected === cardId ? null : cardId;
   sfx.click();
   paintBoard();
@@ -970,6 +992,10 @@ async function handleAction(action, target) {
       const player = G.players.find((item) => item.id === target.dataset.player);
       const entry = G.table.find((item) => item.cardId === G.selected);
       if (!player || !entry || player.locked) return;
+      if (player.role === 'admin') {
+        toast('管理员不参与计分，不能获得卡牌', { kind: 'warn' });
+        return;
+      }
       if (entry.cardId === G.round?.answerId) winCard(player, entry);
       else wrongPick(player, entry);
       break;
@@ -1138,7 +1164,7 @@ function paintFinish() {
   const finish = G.dom?.finish;
   if (!finish) return;
   finish.classList.add('is-open');
-  const ranked = G.players
+  const ranked = scorers()
     .map((player) => ({ ...player, cards: player.inventory.map((id) => getCard(id)).filter(Boolean) }))
     .sort((a, b) => b.score - a.score || b.cards.length - a.cards.length || a.name.localeCompare(b.name, 'zh'));
   const top = ranked[0];
@@ -1172,12 +1198,13 @@ function paintFinish() {
               <small>${player.role === 'admin' ? '管理员' : '玩家'} · ${player.cards.length} 张卡</small>
             </div>
             <div class="rank-cards">
-              ${player.cards.map((card) => `<span class="rank-card" title="${esc(card.name)}">${card.appearance.image ? `<img src="${esc(card.appearance.image)}" alt="">` : `<i>${esc(card.name)}</i>`}</span>`).join('') || '<span class="rank-empty">—</span>'}
+              ${player.cards.map((card) => `<span class="rank-card" title="${esc(card.name)}">${cardArt(card) ? `<img src="${esc(cardArt(card).image)}" alt="">` : `<i>${esc(card.name)}</i>`}</span>`).join('') || '<span class="rank-empty">—</span>'}
             </div>
             <div class="rank-score"><b>${player.score}</b><span>分</span></div>
           </div>
         `).join('')}
       </div>
+      ${admins().length ? `<p class="finish-admins">管理员：${admins().map((a) => esc(a.name)).join('、')}（不参与计分）</p>` : ''}
       ${remainingCard ? `<p class="finish-remaining">桌面残牌：<b>${esc(remainingCard.name)}</b>（未被抢到，不计分）</p>` : ''}
       <div class="finish-actions">
         <button class="btn btn--primary" type="button" data-action="restart">${icon('refresh')}再来一局</button>
@@ -1205,7 +1232,7 @@ function attachKeyboard() {
       return;
     }
     if (/^[1-8]$/.test(event.key) && G.selected && G.phase === 'playing') {
-      const player = G.players[Number(event.key) - 1];
+      const player = scorers()[Number(event.key) - 1];
       if (!player || player.locked) return;
       const entry = G.table.find((item) => item.cardId === G.selected);
       if (!entry) return;

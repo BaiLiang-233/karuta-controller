@@ -4,7 +4,7 @@ import {
   duplicateCard, flushSave, subscribe, allowedTargetTypes, mappingRuleLabel,
 } from './store.js';
 import { api } from './api.js';
-import { cardEl } from './card.js';
+import { cardEl, cardArt } from './card.js';
 import { normalizeImage, probeAudio } from './media.js';
 import {
   esc, toast, confirmDialog, openModal, emptyState, icon,
@@ -143,6 +143,9 @@ export function renderEditor(view, cardId) {
                     <input type="file" id="imageFile" accept="image/*" hidden />
                   </div>
                   <p class="field-note">拖动画布调整构图，滚轮或滑杆缩放。导入时自动压缩并裁切为 800×1000（4:5），与所有卡牌同一级别。</p>
+                  ${(!card.appearance.image && typeOf(card) === 'audio' && cardArt(card))
+    ? `<p class="field-note field-note--accent">${icon('info')}这张音频卡已建立映出：牌面借用映出对象的卡图，并自动压暗、改用墨线边框。这里的边框与裁剪只在你导入自己的图片后生效。</p>`
+    : ''}
                 </div>
                 <div class="art-controls">
                   <label class="field"><span>缩放 <b id="zoomValue">100%</b></span>

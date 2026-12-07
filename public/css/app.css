@@ -1,5 +1,5 @@
 /* ==========================================================================
-   可视化歌牌控制器 · V0.1.3
+   可视化歌牌控制器 · V0.2.0
    构成主义 × 现代主义界面
    ========================================================================== */
 
@@ -1316,6 +1316,116 @@ code { font-family: "Cascadia Code", "Consolas", monospace; background: rgba(23,
   0%, 100% { opacity: 0.35; transform: translateY(0); }
   50% { opacity: 1; transform: translateY(-4px); }
 }
+
+/* 批量导入卡牌 */
+.batch { display: flex; flex-direction: column; gap: 16px; }
+.batch-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.batch-mode {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  background: var(--paper-3);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease), background 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+.batch-mode:hover { border-color: var(--ink); }
+.batch-mode.is-active { border-color: var(--ink); background: var(--paper-4); box-shadow: inset 0 0 0 1px var(--ink); }
+.batch-mode-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
+}
+.batch-mode.is-active .batch-mode-icon { background: var(--red); border-color: var(--red); color: var(--paper-4); }
+.batch-mode-icon .icon { width: 17px; height: 17px; }
+.batch-mode-copy { flex: 1; min-width: 0; }
+.batch-mode-copy b { display: block; font-family: var(--font-serif); font-size: 15px; letter-spacing: 0.02em; }
+.batch-mode-copy small { display: block; margin-top: 2px; font-size: 9.5px; line-height: 1.6; color: var(--ink-3); }
+
+.batch-field-row { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.batch-field { display: flex; flex-direction: column; gap: 5px; flex: none; }
+.batch-field > span {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.batch-field input {
+  width: 190px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper-4);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.batch-field input:focus { outline: none; border-color: var(--red); }
+.batch-preview { flex: 1; min-width: 180px; font-size: 10px; line-height: 1.7; color: var(--ink-3); }
+
+.batch-picker { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.batch-meta { font-size: 9.5px; letter-spacing: 0.04em; color: var(--ink-3); }
+
+.batch-list { max-height: 240px; overflow: auto; border: 1px solid var(--line); background: var(--paper-3); }
+.batch-list[hidden] { display: none; }
+.batch-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 11px;
+  border-bottom: 1px solid var(--line);
+  font-size: 10.5px;
+}
+.batch-file:last-child { border-bottom: 0; }
+.batch-file[data-state="fail"] { background: rgba(198, 58, 43, 0.07); }
+.batch-file-index { flex: none; width: 22px; font-family: var(--font-display); font-size: 10px; color: var(--ink-3); }
+.batch-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.batch-file-size { flex: none; font-size: 9px; color: var(--ink-3); }
+.batch-file-state { flex: none; width: 48px; text-align: right; font-size: 9px; letter-spacing: 0.06em; color: var(--ink-3); }
+.batch-file-state.is-busy { color: var(--blue); }
+.batch-file-state.is-done { color: var(--green); }
+.batch-file-state.is-fail { color: var(--red); }
+
+.batch-progress { padding-top: 2px; }
+.batch-progress[hidden] { display: none; }
+.batch-bar { height: 6px; background: rgba(23, 21, 18, 0.1); overflow: hidden; }
+.batch-bar i { display: block; height: 100%; width: 0; background: var(--red); transition: width 0.2s linear; }
+.batch-progress-text {
+  margin-top: 7px;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-hint { font-size: 9px; line-height: 1.9; color: var(--ink-3); }
+
+.batch-summary { text-align: left; }
+.batch-summary-kicker { font-family: var(--font-display); font-size: 8px; letter-spacing: 0.2em; color: var(--red); }
+.batch-summary h3 { margin: 3px 0 16px; font-family: var(--font-serif); font-size: 26px; line-height: 1.25; }
+.batch-summary-stats { display: flex; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+.batch-summary-stats > div { flex: 1; padding: 12px 8px; border-right: 1px solid var(--line); text-align: center; }
+.batch-summary-stats > div:last-child { border-right: 0; }
+.batch-summary-stats b { display: block; font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1; }
+.batch-summary-stats span { display: block; margin-top: 5px; font-size: 9px; letter-spacing: 0.08em; color: var(--ink-3); }
+.batch-summary-note { margin-top: 12px; font-size: 10px; line-height: 1.7; color: var(--ink-3); }
+.batch-summary-fails { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-strong); }
+.batch-fail { display: flex; flex-direction: column; gap: 1px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.batch-fail:last-child { border-bottom: 0; }
+.batch-fail b { font-size: 10.5px; font-weight: 600; }
+.batch-fail span { font-size: 9.5px; color: var(--red-deep); }
+.batch-fail-more { margin-top: 6px; font-size: 9.5px; color: var(--ink-3); }
 
 .picker-head { display: flex; align-items: center; gap: 20px; margin-bottom: 18px; }
 .picker-copy { flex: 1; min-width: 0; }

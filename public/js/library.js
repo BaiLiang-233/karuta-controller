@@ -2,6 +2,7 @@ import { state, TYPE_META, TYPE_ORDER, typeOf, stats, createCard, duplicateCard,
 import { cardEl } from './card.js';
 import { esc, toast, confirmDialog, emptyState, icon } from './ui.js';
 import { exportTerminalWithUI, importTerminalWithUI } from './bundle-ui.js';
+import { batchImportWithUI } from './batch-ui.js';
 
 let filter = 'all';
 let query = '';
@@ -130,6 +131,7 @@ export function renderLibrary(view) {
           <div class="page-actions">
             <button class="btn btn--ghost" id="importTerminal" type="button">${icon('download')}导入终端卡</button>
             <input type="file" id="importFile" accept=".karuta,.json,application/json" hidden />
+            <button class="btn btn--ghost" id="batchImport" type="button">${icon('upload')}批量导入</button>
             <button class="btn btn--primary" id="newCard" type="button">${icon('plus')}新建卡牌</button>
             <a class="btn btn--ghost" href="#/reader">${icon('scan')}去读卡</a>
           </div>
@@ -173,6 +175,10 @@ export function renderLibrary(view) {
   renderGrid(grid);
 
   view.querySelector('#newCard').addEventListener('click', newCard);
+
+  view.querySelector('#batchImport').addEventListener('click', () => {
+    batchImportWithUI({ onImported: () => renderLibrary(view) });
+  });
 
   const importInput = view.querySelector('#importFile');
   view.querySelector('#importTerminal').addEventListener('click', () => importInput.click());

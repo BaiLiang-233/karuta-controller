@@ -8,7 +8,7 @@ if not "%PORT%"=="" set "APP_PORT=%PORT%"
 set "APP_URL=http://127.0.0.1:%APP_PORT%"
 
 echo.
-echo  Karuta Controller V0.1.3
+echo  Karuta Controller V0.2.0
 echo  ---------------------------------
 echo  URL: %APP_URL%
 echo.

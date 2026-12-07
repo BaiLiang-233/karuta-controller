@@ -29,7 +29,7 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const PORT = Number(process.env.PORT || 4780);
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_UPLOAD = 32 * 1024 * 1024; // 32 MB
-const VERSION = '0.1.3';
+const VERSION = '0.2.0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

@@ -57,7 +57,7 @@ export function renderReader(view) {
             <button class="btn btn--primary btn--wide" id="readBtn" type="button" ${scanning ? 'disabled' : ''}>
               ${icon('scan')}${scanning ? '读取中…' : '读取终端卡'}
             </button>
-            <p class="console-hint">V0.1.3 以软件模拟读卡流程；真实 NFC / 扫码读卡器可在后续版本接入。</p>
+            <p class="console-hint">当前版本以软件模拟读卡流程；真实 NFC / 扫码读卡器可在后续版本接入。</p>
           </section>
 
           <section class="reader-output" id="readerOutput"></section>

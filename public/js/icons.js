@@ -30,6 +30,9 @@ const paths = {
   skip: '<path d="M5 5l9 7-9 7V5zM18 5v14"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   download: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+  upload: '<path d="M12 21V9M7 14l5-5 5 5M4 3h16"/>',
+  folder: '<path d="M3 6h6l2 2h10v11H3V6z"/>',
+  image: '<rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-5 4 4 3-3 4 4"/>',
 };
 
 export function icon(name, cls = '') {

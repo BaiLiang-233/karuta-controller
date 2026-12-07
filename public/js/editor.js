@@ -5,6 +5,7 @@ import {
 } from './store.js';
 import { api } from './api.js';
 import { cardEl } from './card.js';
+import { normalizeImage, probeAudio } from './media.js';
 import {
   esc, toast, confirmDialog, openModal, emptyState, icon,
   formatDuration, formatBytes, formatClock, clamp,
@@ -31,66 +32,8 @@ export function cleanupEditor() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 图片处理                                                            */
+/* 图片处理（normalizeImage / probeAudio 见 media.js）                  */
 /* ------------------------------------------------------------------ */
-
-function loadImage(url) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('无法读取这张图片'));
-    img.src = url;
-  });
-}
-
-async function normalizeImage(file) {
-  if (!file.type.startsWith('image/')) throw new Error('请选择图片文件');
-  if (file.size > 24 * 1024 * 1024) throw new Error('图片过大（上限 24 MB）');
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await loadImage(url);
-    const targetW = 800;
-    const targetH = 1000;
-    const canvas = document.createElement('canvas');
-    canvas.width = targetW;
-    canvas.height = targetH;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#efe6d5';
-    ctx.fillRect(0, 0, targetW, targetH);
-    const scale = Math.max(targetW / img.naturalWidth, targetH / img.naturalHeight);
-    const srcW = targetW / scale;
-    const srcH = targetH / scale;
-    const sx = (img.naturalWidth - srcW) / 2;
-    const sy = (img.naturalHeight - srcH) / 2;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, sx, sy, srcW, srcH, 0, 0, targetW, targetH);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.86));
-    if (!blob) throw new Error('图片压缩失败');
-    return blob;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-function probeAudio(url) {
-  return new Promise((resolve) => {
-    const audio = new Audio();
-    let done = false;
-    const finish = (value) => {
-      if (done) return;
-      done = true;
-      audio.src = '';
-      resolve(value);
-    };
-    audio.preload = 'metadata';
-    audio.addEventListener('loadedmetadata', () => {
-      finish(Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : 0);
-    });
-    audio.addEventListener('error', () => finish(0));
-    audio.src = url;
-    setTimeout(() => finish(0), 5000);
-  });
-}
 
 function stopPreviewAudio() {
   if (previewAudio) {

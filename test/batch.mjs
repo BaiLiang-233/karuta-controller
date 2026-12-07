@@ -44,7 +44,7 @@ const AUDIOS = [
   { name: 'batch-b.mp3', type: 'audio/mpeg', url: '/media/read-hoshi.mp3' },
 ];
 
-const countByPrefix = (prefix) => `window.__karuta.state.cards.filter((c) => c.name.startsWith('${prefix} ')).length`;
+const countTyped = (type) => `window.__karuta.state.cards.filter((c) => c.typeOverride === '${type}').length`;
 
 const { cdp, close } = await launch();
 try {
@@ -52,8 +52,8 @@ try {
   await cdp.waitFor(`document.body.dataset.view === 'library' && !!document.querySelector('.page--library')`, 12000);
   await sleep(600);
 
-  const baseImage = await cdp.eval(countByPrefix('人物卡'));
-  const baseAudio = await cdp.eval(countByPrefix('音频卡'));
+  const baseImage = await cdp.eval(countTyped('character'));
+  const baseAudio = await cdp.eval(countTyped('audio'));
 
   check('牌库有「批量导入」按钮', await cdp.eval(`!!document.querySelector('#batchImport')`));
 
@@ -63,7 +63,8 @@ try {
   await sleep(300);
   check('弹窗打开', await cdp.eval(`document.querySelector('.modal-head h2').textContent.trim() === '批量导入卡牌'`));
   check('默认音频模式', await cdp.eval(`document.querySelector('.batch-mode.is-active')?.dataset.mode === 'audio'`));
-  check('默认前缀「音频卡」', (await cdp.eval(`document.querySelector('#batchPrefix').value`)) === '音频卡');
+  check('音频模式隐藏前缀输入', await cdp.eval(`document.querySelector('#batchPrefixField').offsetParent === null`));
+  check('音频模式提示按文件名命名', (await cdp.eval(`document.querySelector('#batchPreview').textContent`)).includes('音频文件名'));
   check('文件夹输入带 webkitdirectory', await cdp.eval(`document.querySelector('#batchDir').hasAttribute('webkitdirectory')`));
   await cdp.shot(shot('40-batch-audio.png'));
 
@@ -71,6 +72,7 @@ try {
   await cdp.eval(`document.querySelector('.batch-mode[data-mode="image"]').click()`);
   await sleep(250);
   check('切到图片模式', await cdp.eval(`document.querySelector('.batch-mode.is-active')?.dataset.mode === 'image'`));
+  check('图片模式显示前缀输入', await cdp.eval(`document.querySelector('#batchPrefixField').offsetParent !== null`));
   check('前缀随模式变成「人物卡」', (await cdp.eval(`document.querySelector('#batchPrefix').value`)) === '人物卡');
 
   // 选 3 张图片
@@ -93,7 +95,7 @@ try {
   // 关闭汇总回牌库
   await cdp.eval(`document.querySelector('.modal-foot .btn--primary').click()`);
   await sleep(700);
-  const imageAdded = (await cdp.eval(countByPrefix('人物卡'))) - baseImage;
+  const imageAdded = (await cdp.eval(countTyped('character'))) - baseImage;
   check('牌库新增 3 张人物卡', imageAdded === 3, `新增 ${imageAdded}`);
   const imageCard = await cdp.eval(`(() => {
     const card = window.__karuta.state.cards.find((c) => c.name === '人物卡 01');
@@ -119,12 +121,13 @@ try {
   check('音频导入完成 2 张', audioSummary.includes('2 张「音频卡」'), audioSummary.trim());
   await cdp.eval(`document.querySelector('.modal-foot .btn--primary').click()`);
   await sleep(700);
-  const audioAdded = (await cdp.eval(countByPrefix('音频卡'))) - baseAudio;
+  const audioAdded = (await cdp.eval(countTyped('audio'))) - baseAudio;
   check('牌库新增 2 张音频卡', audioAdded === 2, `新增 ${audioAdded}`);
   const audioCard = await cdp.eval(`(() => {
-    const card = window.__karuta.state.cards.find((c) => c.name === '音频卡 01');
-    return card ? { type: card.typeOverride, ext: card.ext.map((e) => ({ kind: e.kind, url: e.url, durationMs: e.durationMs })) } : null;
+    const card = window.__karuta.state.cards.find((c) => c.name === 'batch-a');
+    return card ? { name: card.name, type: card.typeOverride, ext: card.ext.map((e) => ({ kind: e.kind, url: e.url, durationMs: e.durationMs })) } : null;
   })()`);
+  check('音频卡用文件名命名（去掉扩展名）', audioCard?.name === 'batch-a', audioCard?.name);
   check('音频卡类型固定为 audio', audioCard?.type === 'audio', JSON.stringify(audioCard?.type));
   check('音频卡挂载 1 条音频', audioCard?.ext.length === 1 && audioCard?.ext[0].kind === 'audio');
   check('音频时长已探测', (audioCard?.ext[0].durationMs || 0) > 1000, `${audioCard?.ext[0].durationMs} ms`);
@@ -148,8 +151,8 @@ try {
   await cdp.send('Page.reload');
   await cdp.waitFor(`document.body.dataset.view === 'library' && !!document.querySelector('.page--library')`, 12000);
   await sleep(900);
-  const persistedImage = (await cdp.eval(countByPrefix('人物卡'))) - baseImage;
-  const persistedAudio = (await cdp.eval(countByPrefix('音频卡'))) - baseAudio;
+  const persistedImage = (await cdp.eval(countTyped('character'))) - baseImage;
+  const persistedAudio = (await cdp.eval(countTyped('audio'))) - baseAudio;
   check('刷新后人物卡仍在', persistedImage === 3, `人物卡 ${persistedImage}`);
   check('刷新后音频卡仍在', persistedAudio === 2, `音频卡 ${persistedAudio}`);
 

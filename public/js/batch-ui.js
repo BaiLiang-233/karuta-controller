@@ -20,7 +20,7 @@ const MODES = {
     type: 'audio',
     typeLabel: '音频卡',
     title: '音频 → 音频卡',
-    sub: '每个音频文件建一张音频卡，只挂载音频',
+    sub: '每个音频文件建一张音频卡，以文件名命名',
     icon: 'music',
     defaultPrefix: '音频卡',
     exts: ['mp3', 'wav', 'm4a', 'ogg', 'oga', 'flac', 'webm'],
@@ -49,6 +49,12 @@ function displayName(file) {
   return file.webkitRelativePath || file.name || '未命名文件';
 }
 
+/** 音频卡直接用文件名当卡名：去掉扩展名，去掉首尾空白 */
+function audioCardName(file) {
+  const base = String(file.name || '').replace(/\.[^.]+$/, '').trim();
+  return base || '未命名音频';
+}
+
 function ordinal(index) {
   return String(index + 1).padStart(2, '0');
 }
@@ -74,7 +80,7 @@ export function batchImportWithUI({ onImported = null } = {}) {
       </div>
 
       <div class="batch-field-row">
-        <label class="batch-field">
+        <label class="batch-field" id="batchPrefixField">
           <span>卡牌前缀</span>
           <input id="batchPrefix" type="text" maxlength="24" autocomplete="off" spellcheck="false" />
         </label>
@@ -102,6 +108,7 @@ export function batchImportWithUI({ onImported = null } = {}) {
   `);
 
   const modeButtons = [...content.querySelectorAll('[data-mode]')];
+  const prefixField = content.querySelector('#batchPrefixField');
   const prefixInput = content.querySelector('#batchPrefix');
   const previewEl = content.querySelector('#batchPreview');
   const metaEl = content.querySelector('#batchMeta');
@@ -122,6 +129,10 @@ export function batchImportWithUI({ onImported = null } = {}) {
   }
 
   function paintPreview() {
+    if (MODES[mode].type === 'audio') {
+      previewEl.innerHTML = '卡名直接取音频文件名（去掉扩展名）';
+      return;
+    }
     const prefix = esc(prefixValue());
     const count = entries.length;
     const sample = count >= 2
@@ -181,7 +192,9 @@ export function batchImportWithUI({ onImported = null } = {}) {
     });
     filesInput.accept = spec.accept;
     dirInput.accept = spec.accept;
+    prefixField.hidden = spec.type === 'audio';
     hintEl.textContent = `支持 ${spec.exts.map((ext) => `.${ext}`).join(' / ')}；选择文件夹时会包含子目录。`
+      + `${spec.type === 'audio' ? '卡名取自音频文件名' : '卡名按「前缀 + 序号」生成'}；`
       + `导入后类型固定为「${spec.typeLabel}」，可在编辑器里把类型改回自动推导。`;
     if (running) return;
     entries = [];
@@ -269,7 +282,9 @@ export function batchImportWithUI({ onImported = null } = {}) {
           <div><b>${total}</b><span>总计</span></div>
         </div>
         ${stopped ? '<p class="batch-summary-note">已手动停止，剩余文件没有处理。</p>' : ''}
-        ${ok ? `<p class="batch-summary-note">命名从「${esc(prefix)} ${ordinal(0)}」开始，按文件名顺序编号。</p>` : ''}
+        ${ok ? `<p class="batch-summary-note">${spec.type === 'audio'
+    ? '卡名取自音频文件名（去掉扩展名）。'
+    : `命名从「${esc(prefix)} ${ordinal(0)}」开始，按文件名顺序编号。`}</p>` : ''}
         ${failList ? `<div class="batch-summary-fails">${failList}${more}</div>` : ''}
       </div>
     `);
@@ -317,7 +332,10 @@ export function batchImportWithUI({ onImported = null } = {}) {
       setRowState(entry, '处理中', 'busy');
       progressText.textContent = `${index + 1} / ${total} · ${displayName(entry.file)}`;
       try {
-        await createOne(entry.file, `${prefix} ${ordinal(index)}`, spec);
+        const cardName = spec.type === 'audio'
+          ? audioCardName(entry.file)
+          : `${prefix} ${ordinal(index)}`;
+        await createOne(entry.file, cardName, spec);
         setRowState(entry, '已创建', 'done');
         ok += 1;
       } catch (err) {

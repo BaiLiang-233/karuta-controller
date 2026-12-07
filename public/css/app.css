@@ -1353,6 +1353,7 @@ code { font-family: "Cascadia Code", "Consolas", monospace; background: rgba(23,
 
 .batch-field-row { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .batch-field { display: flex; flex-direction: column; gap: 5px; flex: none; }
+.batch-field[hidden] { display: none; }
 .batch-field > span {
   font-family: var(--font-display);
   font-size: 9px;

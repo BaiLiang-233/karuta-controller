@@ -1,11 +1,17 @@
 import { state, TYPE_META, TYPE_ORDER, typeOf, stats, createCard, duplicateCard, deleteCard, incoming, audioExts } from './store.js';
 import { cardEl } from './card.js';
-import { esc, toast, confirmDialog, emptyState, icon } from './ui.js';
+import {
+  esc, toast, confirmDialog, emptyState, icon, h, openModal, formatBytes,
+} from './ui.js';
 import { exportTerminalWithUI, importTerminalWithUI } from './bundle-ui.js';
 import { batchImportWithUI } from './batch-ui.js';
+import { exportCardImages } from './card-image.js';
 
 let filter = 'all';
 let query = '';
+/** 多选模式：选择卡牌并导出卡图 */
+let selecting = false;
+const selected = new Set();
 
 function typeCounts() {
   const counts = { all: state.cards.length, blank: 0, audio: 0, character: 0, composite: 0, terminal: 0 };
@@ -65,6 +71,7 @@ function itemMarkup(card) {
   const relation = `<span>${inc} 映入</span><i>·</i><span>${card.links.length} 映出</span>${audio ? `<i>·</i><span class="has-audio">${icon('music')}${audio}</span>` : ''}`;
   return `
     <article class="lib-item" data-id="${esc(card.id)}">
+      <span class="lib-check" aria-hidden="true"></span>
       <div class="lib-card-wrap" data-open="${esc(card.id)}"></div>
       <div class="lib-meta">
         <span class="lib-type lib-type--${type}">${TYPE_META[type].label}</span>
@@ -103,6 +110,7 @@ function renderGrid(grid) {
     const holder = document.createElement('div');
     holder.innerHTML = itemMarkup(card);
     const item = holder.firstElementChild;
+    if (selected.has(card.id)) item.classList.add('is-selected');
     const wrap = item.querySelector('.lib-card-wrap');
     wrap.append(cardEl(card, { badge: false }));
     wrap.tabIndex = 0;
@@ -132,6 +140,7 @@ export function renderLibrary(view) {
             <button class="btn btn--ghost" id="importTerminal" type="button">${icon('download')}导入终端卡</button>
             <input type="file" id="importFile" accept=".karuta,.json,application/json" hidden />
             <button class="btn btn--ghost" id="batchImport" type="button">${icon('upload')}批量导入</button>
+            <button class="btn btn--ghost" id="multiSelect" type="button">${icon('grid')}多选</button>
             <button class="btn btn--primary" id="newCard" type="button">${icon('plus')}新建卡牌</button>
             <a class="btn btn--ghost" href="#/reader">${icon('scan')}去读卡</a>
           </div>
@@ -166,6 +175,15 @@ export function renderLibrary(view) {
         </label>
       </div>
 
+      <div class="select-bar" id="selectBar" hidden>
+        <span class="select-count" id="selectCount">已选 0 张</span>
+        <button class="btn btn--small btn--ghost" type="button" data-sel="all">全选</button>
+        <button class="btn btn--small btn--ghost" type="button" data-sel="none">清空</button>
+        <span class="select-spacer"></span>
+        <button class="btn btn--small btn--primary" id="exportImages" type="button">${icon('image')}导出卡图</button>
+        <button class="btn btn--small btn--ghost" type="button" data-sel="exit">退出多选</button>
+      </div>
+
       <div class="card-grid" id="cardGrid"></div>
       <p class="grid-foot">共 ${state.cards.length} 张卡牌 · 点击卡牌进入编辑器</p>
     </div>
@@ -173,6 +191,90 @@ export function renderLibrary(view) {
 
   const grid = view.querySelector('#cardGrid');
   renderGrid(grid);
+
+  /* ---------------- 多选导出卡图 ---------------- */
+
+  const selectBar = view.querySelector('#selectBar');
+  const multiBtn = view.querySelector('#multiSelect');
+
+  function syncSelectUI() {
+    selectBar.hidden = !selecting;
+    grid.classList.toggle('is-selecting', selecting);
+    view.querySelector('#selectCount').textContent = `已选 ${selected.size} 张`;
+    multiBtn.innerHTML = selecting ? `${icon('close')}退出多选` : `${icon('grid')}多选`;
+    multiBtn.classList.toggle('btn--primary', selecting);
+    multiBtn.classList.toggle('btn--ghost', !selecting);
+    const exportBtn = view.querySelector('#exportImages');
+    if (exportBtn) exportBtn.disabled = selected.size === 0;
+  }
+
+  function toggleSelected(id, item) {
+    if (selected.has(id)) selected.delete(id);
+    else selected.add(id);
+    if (item) item.classList.toggle('is-selected', selected.has(id));
+    syncSelectUI();
+  }
+
+  async function exportSelected() {
+    const cards = state.cards.filter((card) => selected.has(card.id));
+    if (!cards.length) return;
+    const node = h(`
+      <div class="image-progress">
+        <p class="image-progress-text">准备中…</p>
+        <div class="bundle-bar"><i></i></div>
+      </div>
+    `);
+    const text = node.querySelector('.image-progress-text');
+    const fill = node.querySelector('.bundle-bar i');
+    const modal = openModal({
+      title: '导出卡图',
+      subtitle: 'CARD IMAGE / EXPORT',
+      content: node,
+      size: 's',
+      dismissible: false,
+    });
+    try {
+      const result = await exportCardImages(cards, {
+        onProgress: ({ current, total, name }) => {
+          fill.style.width = `${total ? Math.round((current / total) * 100) : 0}%`;
+          text.textContent = `${current} / ${total} · ${name}`;
+        },
+      });
+      modal.close();
+      toast(`已导出 ${result.count} 张卡图 · ${formatBytes(result.bytes)}`, { kind: 'success', ms: 5200 });
+    } catch (err) {
+      modal.close();
+      toast(err.message || '导出失败', { kind: 'error', title: '导出失败', ms: 6000 });
+    }
+  }
+
+  multiBtn.addEventListener('click', () => {
+    selecting = !selecting;
+    if (!selecting) selected.clear();
+    renderGrid(grid);
+    syncSelectUI();
+  });
+
+  selectBar.addEventListener('click', (event) => {
+    const action = event.target.closest('[data-sel]')?.dataset.sel;
+    if (action === 'all') {
+      state.cards.filter(matches).forEach((card) => selected.add(card.id));
+    } else if (action === 'none') {
+      selected.clear();
+    } else if (action === 'exit') {
+      selecting = false;
+      selected.clear();
+    } else if (event.target.closest('#exportImages')) {
+      exportSelected();
+      return;
+    } else {
+      return;
+    }
+    renderGrid(grid);
+    syncSelectUI();
+  });
+
+  syncSelectUI();
 
   view.querySelector('#newCard').addEventListener('click', newCard);
 
@@ -210,14 +312,25 @@ export function renderLibrary(view) {
     const wrap = event.target.closest('.lib-card-wrap');
     if (!wrap) return;
     event.preventDefault();
-    const id = wrap.closest('.lib-item')?.dataset.id;
-    if (id) location.hash = `#/editor/${id}`;
+    const item = wrap.closest('.lib-item');
+    const id = item?.dataset.id;
+    if (!id) return;
+    if (selecting) {
+      toggleSelected(id, item);
+      return;
+    }
+    location.hash = `#/editor/${id}`;
   });
 
   grid.addEventListener('click', async (event) => {
     const item = event.target.closest('.lib-item');
     if (!item) return;
     const id = item.dataset.id;
+    if (selecting) {
+      event.preventDefault();
+      toggleSelected(id, item);
+      return;
+    }
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (action === 'export') {
       event.stopPropagation();

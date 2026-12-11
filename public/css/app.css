@@ -1,5 +1,5 @@
 /* ==========================================================================
-   可视化歌牌控制器 · V0.2.2
+   可视化歌牌控制器 · V0.2.3
    构成主义 × 现代主义界面
    ========================================================================== */
 
@@ -719,6 +719,49 @@ code { font-family: "Cascadia Code", "Consolas", monospace; background: rgba(23,
   box-shadow: 2px 2px 0 rgba(23, 21, 18, 0.25);
 }
 .lib-actions .icon-action:hover { background: var(--ink); color: var(--paper); }
+
+/* 多选导出卡图 */
+.select-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--ink);
+  background: var(--paper-4);
+  box-shadow: 3px 3px 0 rgba(23, 21, 18, 0.12);
+}
+.select-bar[hidden] { display: none; }
+.select-count { font-family: var(--font-display); font-size: 12px; letter-spacing: 0.06em; }
+.select-spacer { flex: 1; }
+
+.lib-check {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 6;
+  display: none;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--ink);
+  background: var(--paper-4);
+  color: var(--paper-4);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+.card-grid.is-selecting .lib-check { display: flex; }
+.card-grid.is-selecting .lib-actions { display: none; }
+.card-grid.is-selecting .lib-card-wrap:hover .kcard { transform: none; }
+.card-grid.is-selecting .lib-item { cursor: pointer; }
+.lib-item.is-selected .lib-check { background: var(--red); border-color: var(--red); }
+.lib-item.is-selected .lib-check::after { content: "✓"; }
+.lib-item.is-selected .kcard { box-shadow: 0 0 0 3px var(--red), 0 8px 0 rgba(23, 21, 18, 0.1); }
+
+.image-progress { padding: 6px 2px 2px; }
+.image-progress-text { margin-bottom: 10px; font-size: 10px; color: var(--ink-3); }
 
 .grid-foot {
   margin-top: 34px;

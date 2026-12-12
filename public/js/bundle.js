@@ -13,7 +13,7 @@ import { shrinkAudio, AUDIO_MAX_BYTES, AUDIO_MAX_SECONDS } from './audio-shrink.
 
 export const BUNDLE_FORMAT = 'karuta-terminal-bundle';
 export const BUNDLE_VERSION = 1;
-/** 单个卡包文件上限（V0.2.3 由 120 MB 提高到 256 MB） */
+/** 单个卡包文件上限（V0.2.4 由 120 MB 提高到 256 MB） */
 export const BUNDLE_MAX_BYTES = 256 * 1024 * 1024;
 
 /* ------------------------------------------------------------------ */
@@ -201,7 +201,7 @@ export async function buildTerminalBundle(terminalId, { onProgress = () => {}, c
     format: BUNDLE_FORMAT,
     version: BUNDLE_VERSION,
     app: 'karuta-controller',
-    appVersion: '0.2.3',
+    appVersion: '0.2.4',
     exportedAt: new Date().toISOString(),
     rootId: root.id,
     rootName: root.name,

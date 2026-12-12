@@ -1,4 +1,4 @@
-# 可视化歌牌控制器 · V0.2.3
+# 可视化歌牌控制器 · V0.2.4
 
 > 用于控制实体竞技歌牌流程的管理软件，并附带可视化桌面。
 > 牌库、卡牌编辑器、读卡模块、对局配置、桌面与计分，全部跑在本地浏览器中。
@@ -416,13 +416,14 @@ node test/batch.mjs    # 批量导入音频卡/人物卡、混合跳过、命名
 node test/rules.mjs    # 参与者人数下限、管理员不参与计分、音频卡卡图跟随/压暗/墨线边框（26 项）
 node test/export.mjs   # 导出压缩/无损、256MB 上限、AAC 还原（20 项）
 node test/image-export.mjs  # 多选模式、卡图渲染、zip 打包（20 项）
+node test/desk.mjs     # 桌面多卡布局：顶部可达、可滚到底、少量卡居中（11 项）
 ```
 
 截图输出到 `screenshots/`。测试会自动查找 Edge；如安装在非标准位置，用 `EDGE_PATH` 指向 `msedge.exe`。
 
-> 测试会修改测试牌库：`editor` / `upload` / `edge` / `bundle` / `mapping` / `batch` / `rules` / `export` / `image-export` 套件建议每次运行前重置 `test-data`（删除目录后以 `SEED_FORCE=1` 重启 4781），`bundle` 还要求 4782 是空牌库。`smoke` 与 `game` 只读操作，可以直接跑。
+> 测试会修改测试牌库：`editor` / `upload` / `edge` / `bundle` / `mapping` / `batch` / `rules` / `export` / `image-export` / `desk` 套件建议每次运行前重置 `test-data`（删除目录后以 `SEED_FORCE=1` 重启 4781），`bundle` 还要求 4782 是空牌库。`smoke` 与 `game` 只读操作，可以直接跑。
 >
-> 当前测试合计 190 项：smoke 12、game 11、rules 26、editor 17、upload 4、edge 4、bundle 16、mapping 27、batch 33、export 20、image-export 20。
+> 当前测试合计 201 项：smoke 12、game 11、rules 26、editor 17、upload 4、edge 4、bundle 16、mapping 27、batch 33、export 20、image-export 20、desk 11。
 
 ---
 
@@ -456,6 +457,7 @@ node test/image-export.mjs  # 多选模式、卡图渲染、zip 打包（20 项�
 
 | 版本 | 主要内容 |
 |---|---|
+| **V0.2.4** | 修复主桌面卡牌较多时顶部几行被裁掉、无法滚动到的问题：内容超出时改为从顶部排列，仍可滚动到底；卡牌较少时保持居中 |
 | **V0.2.3** | 牌库多选卡牌后一键导出卡图：PNG 包含卡面、边框、名字，不含类型角标；多选打包为 zip |
 | **V0.2.2** | 导出卡包时压缩音频：裁到 2 分钟、压到 4 MB 以内（小的保持原样）；另提供「无损导出」保留原始音频；卡包上限 120 MB → 256 MB |
 | **V0.2.1** | 管理员不参与对局（不计分、不进库存、判定栏不列自己）；参与者人数下限 2 玩家 / 1 管理员 + 2 玩家；音频卡建立映出后牌面跟随映出对象卡图，并压暗 50%、改用墨线边框 |
@@ -469,6 +471,6 @@ node test/image-export.mjs  # 多选模式、卡图渲染、zip 打包（20 项�
 
 ## 版本
 
-V0.2.3 · 2026-12
+V0.2.4 · 2026-12
 
 视觉：构成主义（红/黑/米白、斜切、粗衬线牌名）与现代主义信息层级（清晰栅格、状态色、紧凑数据面板）结合。

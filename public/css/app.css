@@ -1,5 +1,5 @@
 /* ==========================================================================
-   可视化歌牌控制器 · V0.2.3
+   可视化歌牌控制器 · V0.2.4
    构成主义 × 现代主义界面
    ========================================================================== */
 
@@ -2101,7 +2101,9 @@ body[data-view="table"] .view { max-width: none; min-height: 100vh; padding: 0; 
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  /* 内容少时垂直居中；超出时从顶部开始，否则顶部几行会被裁掉且滚不到（V0.2.4） */
   align-content: center;
+  align-content: safe center;
   align-items: center;
   justify-items: center;
   gap: 12px 10px;

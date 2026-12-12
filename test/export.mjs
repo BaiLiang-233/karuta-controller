@@ -8,6 +8,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(__dirname, '..', 'screenshots');
 fs.mkdirSync(OUT, { recursive: true });
 const BASE = process.env.EXPORT_URL || 'http://127.0.0.1:4795/';
+// 版本号会随每次发版变化，这里直接取服务端当前版本，避免测试写死
+const APP_VERSION = await fetch(BASE + 'api/health')
+  .then((res) => res.json())
+  .then((data) => data.version)
+  .catch(() => '');
 const shot = (name) => path.join(OUT, name);
 
 const results = [];
@@ -111,7 +116,7 @@ try {
   check('导出媒体 dataUrl 是 aac', exported.dataUrlHead.startsWith('data:audio/aac'), exported.dataUrlHead);
   check('卡牌扩展信息同步为 aac', exported.ext?.mime === 'audio/aac' && Math.abs((exported.ext?.size || 0) - exported.mediaBytes) <= 4, JSON.stringify({ mime: exported.ext?.mime, size: exported.ext?.size, decoded: exported.mediaBytes }));
   check('时长裁到 2 分钟内', (exported.ext?.durationMs || 0) <= 120000 && (exported.ext?.durationMs || 0) > 100000, `${exported.ext?.durationMs} ms`);
-  check('导出记录的版本为 0.2.3', exported.appVersion === '0.2.3', String(exported.appVersion));
+  check('导出记录的版本与当前版本一致', exported.appVersion === APP_VERSION && !!APP_VERSION, `${exported.appVersion} / ${APP_VERSION}`);
   await cdp.shot(shot('60-export-compress.png'));
 
   /* ---------- 3b. 无损导出 ---------- */

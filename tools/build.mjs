@@ -6,6 +6,9 @@
  *   - 自带 Node 运行时（node/node.exe），测试员解压双击即可；
  *   - 不含任何卡牌、素材与 seed/ 示例牌库，首次启动自动建空卡库；
  *   - 软件与数据分离：app/ 是软件本体，data/ 是运行时数据。
+ *   - 构建只清理「本次同名版本」；其它版本的目录与其中的 data/ 一律保留。
+ *     同一版本重建时，若非空 data/ 会被自动备份到 dist/_backup/。
+ *     `node tools/build.mjs --prune` 才会清理旧版本（清理前同样先备份数据）。
  *
  * 用法：
  *   node tools/build.mjs
@@ -39,18 +42,68 @@ function rmrf(target) {
 }
 
 /** 只清 dist 里的子项，避免对 dist 目录本身 rm 时被外部占用卡住 */
-function cleanDist() {
-  if (!fs.existsSync(DIST)) return [];
-  const failed = [];
-  for (const entry of fs.readdirSync(DIST)) {
-    const full = path.join(DIST, entry);
-    try {
-      rmrf(full);
-    } catch {
-      failed.push(full);
+
+/* ---------------- 安全清理：不碰别的版本，也不删别人的数据 ---------------- */
+
+const BACKUP_DIR = path.join(DIST, '_backup');
+const PRUNE = process.argv.includes('--prune');
+
+function dataCardCount(dir) {
+  try {
+    const db = JSON.parse(fs.readFileSync(path.join(dir, 'db.json'), 'utf8'));
+    return Array.isArray(db.cards) ? db.cards.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** 删除前把 data/ 里的卡库备份到 dist/_backup/，返回备份信息 */
+function backupData(target) {
+  const dataDir = path.join(target, 'data');
+  const cards = dataCardCount(dataDir);
+  if (!fs.existsSync(dataDir) || cards === 0) return null;
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const dest = path.join(BACKUP_DIR, `${path.basename(target)}-data-${stamp}`);
+  fs.cpSync(dataDir, dest, { recursive: true });
+  return { dest, cards };
+}
+
+function removeEntry(target) {
+  if (!fs.existsSync(target)) return null;
+  try {
+    if (fs.statSync(target).isDirectory()) {
+      const kept = backupData(target);
+      rmrf(target);
+      return { removed: true, kept };
+    }
+    fs.rmSync(target, { force: true });
+    return { removed: true, kept: null };
+  } catch (err) {
+    return { removed: false, error: err.message };
+  }
+}
+
+/** 构建前只清理「本次要生成的那个版本」；其他版本一律保留 */
+function cleanTargets() {
+  const warnings = [];
+  const backups = [];
+  for (const entry of [OUT, ZIP]) {
+    const result = removeEntry(entry);
+    if (result && result.kept) backups.push(result.kept);
+    if (result && !result.removed) warnings.push(`${entry}（被占用：${result.error}）`);
+  }
+  if (PRUNE && fs.existsSync(DIST)) {
+    for (const entry of fs.readdirSync(DIST)) {
+      const full = path.join(DIST, entry);
+      if (full === OUT || full === ZIP || entry === '_backup') continue;
+      if (!/^karuta-controller-v.+\.(zip|test)$/.test(entry)) continue;
+      const result = removeEntry(full);
+      if (result && result.kept) backups.push(result.kept);
+      if (result && result.removed) console.log(`[build] --prune 已删除旧版本：${entry}`);
     }
   }
-  return failed;
+  return { warnings, backups };
 }
 
 function copyTree(from, to) {
@@ -64,11 +117,13 @@ function banner(text) {
 /* ---------------- 目录 ---------------- */
 
 banner(`准备 dist/${NAME}`);
-const locked = cleanDist();
-if (locked.length) {
-  console.warn('[build] 以下旧产物无法删除（可能被资源管理器或预览占用），已跳过：');
-  for (const item of locked) console.warn(`        ${item}`);
-  console.warn('[build] 如果旧 zip 占用中，新 zip 会写入失败；关掉预览后重跑即可。');
+const { warnings, backups } = cleanTargets();
+for (const warning of warnings) {
+  console.warn(`[build] 无法清理：${warning}`);
+  console.warn('[build] 如果旧包正在运行，先关掉它的窗口再重跑。');
+}
+for (const backup of backups) {
+  console.warn(`[build] 旧包里有 ${backup.cards} 张卡的数据，已备份到：${backup.dest}`);
 }
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -216,7 +271,9 @@ node/            自带的 Node 运行时
 \`\`\`
 
 - \`data/db.json\` 是卡库，\`data/media/\` 是图片与音频。
-- 备份、迁移、上报问题，只需要打包 \`data/\` 目录；换版本时保留 \`data/\` 即可。
+- **每个版本的包各自带一个 \`data/\`，版本之间互不相通。** 换新版本时，把旧包整个 \`data/\`
+  复制到新包目录下（或先删掉新包的 \`data/\` 再放旧的），卡牌和素材就带过去了。
+- 备份、迁移、上报问题，只需要打包 \`data/\` 目录。
 
 ## 换端口 / 换数据目录
 

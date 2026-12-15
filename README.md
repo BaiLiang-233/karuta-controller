@@ -29,7 +29,7 @@ node tools/build.mjs --no-node  # 只带软件本体，约 0.4 MB（对方需自
 产物在 `dist/`（已 gitignore），结构是**软件与数据分离**的：
 
 ```text
-karuta-controller-v0.2.1-test/
+karuta-controller-v0.2.4-test/
 ├─ start.cmd          双击启动
 ├─ 测试说明.md         给测试员看的说明
 ├─ 更新公告.docx       根目录存在对应版本公告时自动附上
@@ -40,6 +40,8 @@ karuta-controller-v0.2.1-test/
 
 - 包里**不含 `seed/`**，所以首次启动是空卡库；也不含 `data/`、`test/`、`screenshots/`。
 - `start.cmd` 把 `DATA_DIR` 指向包根的 `data/`，测试员的数据与软件目录天然分开；备份/迁移只需打包 `data/`。
+- **每个版本的包各自带一份 `data/`，版本之间互不相通**；换新版本时把旧包的 `data/` 整个复制过去。
+- 构建脚本只清理**本次同名版本**，其它版本的目录和里面的 `data/` 一律保留；同名版本重建前，若 `data/` 里有卡，会先自动备份到 `dist/_backup/`。要清理旧版本请显式加 `--prune`（同样先备份）。
 - 支持 `set PORT=4781` 换端口后再启动。
 
 ---

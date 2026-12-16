@@ -52,7 +52,9 @@ node tools/serve-site.mjs     # 本地预览 http://127.0.0.1:4760/
 ```
 
 `docs/` 可以直接部署到 GitHub Pages（仓库 Settings → Pages → Source 选 `main` / `docs`），地址为：
-`https://<用户名>.github.io/karuta-controller/`。
+`https://bailiang-233.github.io/karuta-controller/`。
+
+- 已发布：GitHub Pages 已开启（`main` / `docs`），上面的地址可直接访问；每个浏览器首次打开会用随站点发布的示例牌组，也可以导入自己的 `.karuta`。
 
 - 静态站不含 `/api`：卡库与素材存在**浏览器的 IndexedDB**（每个浏览器各存一份），首次打开自动载入随站点发布的**示例牌组**（`seed/`，程序生成的无版权素材）。
 - 访客可以用「导入终端卡」导入自己的 `.karuta` 卡包；编辑器、批量导入、导出卡包、导出卡图、对局都在浏览器里运行。

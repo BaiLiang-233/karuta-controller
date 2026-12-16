@@ -201,7 +201,7 @@ export async function buildTerminalBundle(terminalId, { onProgress = () => {}, c
     format: BUNDLE_FORMAT,
     version: BUNDLE_VERSION,
     app: 'karuta-controller',
-    appVersion: '0.2.4',
+    appVersion: '0.2.5',
     exportedAt: new Date().toISOString(),
     rootId: root.id,
     rootName: root.name,

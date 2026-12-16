@@ -1,4 +1,5 @@
 import { init, state } from './store.js';
+import { STATIC_MODE } from './api.js';
 import { renderLibrary } from './library.js';
 import { renderEditor, cleanupEditor } from './editor.js';
 import { renderReader, cleanupReader } from './reader.js';
@@ -78,7 +79,9 @@ function showBootError(error) {
       <div class="boot-mark">!</div>
       <h1>牌库没有打开</h1>
       <p>${error.message || '无法连接本地服务'}</p>
-      <p class="boot-hint">请确认已在项目目录运行 <code>node server.mjs</code>，然后刷新页面。</p>
+      <p class="boot-hint">${STATIC_MODE
+        ? '浏览器本地存储不可用。若在无痕 / 隐私窗口，请换普通窗口重试。'
+        : '请确认已在项目目录运行 <code>node server.mjs</code>，然后刷新页面。'}</p>
       <button class="btn btn--primary" type="button" onclick="location.reload()">重新加载</button>
     </div>
   `;
@@ -131,7 +134,7 @@ async function boot() {
   try {
     await init();
     document.getElementById('connDot')?.classList.add('is-ok');
-    document.getElementById('connText').textContent = '本地运行';
+    document.getElementById('connText').textContent = STATIC_MODE ? '浏览器本地' : '本地运行';
   } catch (error) {
     document.getElementById('connDot')?.classList.add('is-error');
     document.getElementById('connText').textContent = '连接失败';

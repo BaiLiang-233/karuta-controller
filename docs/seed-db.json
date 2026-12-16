@@ -1,0 +1,415 @@
+{
+  "version": 1,
+  "app": "karuta-controller",
+  "seed": true,
+  "updatedAt": "2026-12-06T06:49:13+00:00",
+  "settings": {
+    "roundSeconds": 25
+  },
+  "cards": [
+    {
+      "id": "card_hana",
+      "name": "花",
+      "kana": "はな",
+      "typeOverride": null,
+      "note": "示例人物卡。读咏「花」映出到本卡；本卡再映出到终端卡「初局」。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/art-hana.png",
+        "border": "shu",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_terminal_first"
+      ],
+      "ext": [],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_tsuki",
+      "name": "月",
+      "kana": "つき",
+      "typeOverride": null,
+      "note": "示例人物卡。读咏「月」映出到本卡；本卡再映出到终端卡「初局」。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/art-tsuki.png",
+        "border": "shu",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_terminal_first"
+      ],
+      "ext": [],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_yuki",
+      "name": "雪",
+      "kana": "ゆき",
+      "typeOverride": null,
+      "note": "示例人物卡。读咏「雪」映出到本卡；本卡再映出到终端卡「初局」。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/art-yuki.png",
+        "border": "shu",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_terminal_first"
+      ],
+      "ext": [],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_kaze",
+      "name": "风",
+      "kana": "かぜ",
+      "typeOverride": null,
+      "note": "示例人物卡。读咏「风」映出到本卡；本卡再映出到终端卡「初局」。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/art-kaze.png",
+        "border": "shu",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_terminal_first"
+      ],
+      "ext": [],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_umi",
+      "name": "海",
+      "kana": "うみ",
+      "typeOverride": null,
+      "note": "示例人物卡。读咏「海」映出到本卡；本卡再映出到终端卡「初局」。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/art-umi.png",
+        "border": "shu",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_terminal_first"
+      ],
+      "ext": [],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_hoshi",
+      "name": "星",
+      "kana": "ほし",
+      "typeOverride": null,
+      "note": "示例人物卡。读咏「星」映出到本卡；本卡再映出到终端卡「初局」。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/art-hoshi.png",
+        "border": "shu",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_terminal_first"
+      ],
+      "ext": [],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_read_hana",
+      "name": "咏 · 花",
+      "kana": "よみ · はな",
+      "typeOverride": null,
+      "note": "示例读咏卡。播放本卡挂载的音频，听者应抢「花」卡。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/read-hana.png",
+        "border": "sumi",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_hana"
+      ],
+      "ext": [
+        {
+          "id": "ext_audio_hana",
+          "kind": "audio",
+          "name": "花 · 读咏（示例 01）",
+          "url": "/media/read-hana.mp3",
+          "mime": "audio/mpeg",
+          "size": 383223,
+          "durationMs": 24007,
+          "startMs": 0,
+          "note": "示例曲目《過ぎ去りし夏》片段"
+        }
+      ],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_read_tsuki",
+      "name": "咏 · 月",
+      "kana": "よみ · つき",
+      "typeOverride": null,
+      "note": "示例读咏卡。播放本卡挂载的音频，听者应抢「月」卡。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/read-tsuki.png",
+        "border": "sumi",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_tsuki"
+      ],
+      "ext": [
+        {
+          "id": "ext_audio_tsuki",
+          "kind": "audio",
+          "name": "月 · 读咏（示例 02）",
+          "url": "/media/read-tsuki.mp3",
+          "mime": "audio/mpeg",
+          "size": 383223,
+          "durationMs": 24007,
+          "startMs": 0,
+          "note": "示例曲目《過ぎ去りし夏》片段"
+        }
+      ],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_read_yuki",
+      "name": "咏 · 雪",
+      "kana": "よみ · ゆき",
+      "typeOverride": null,
+      "note": "示例读咏卡。播放本卡挂载的音频，听者应抢「雪」卡。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/read-yuki.png",
+        "border": "sumi",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_yuki"
+      ],
+      "ext": [
+        {
+          "id": "ext_audio_yuki",
+          "kind": "audio",
+          "name": "雪 · 读咏（示例 03）",
+          "url": "/media/read-yuki.mp3",
+          "mime": "audio/mpeg",
+          "size": 383223,
+          "durationMs": 24007,
+          "startMs": 0,
+          "note": "示例曲目《過ぎ去りし夏》片段"
+        }
+      ],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_read_kaze",
+      "name": "咏 · 风",
+      "kana": "よみ · かぜ",
+      "typeOverride": null,
+      "note": "示例读咏卡。播放本卡挂载的音频，听者应抢「风」卡。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/read-kaze.png",
+        "border": "sumi",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_kaze"
+      ],
+      "ext": [
+        {
+          "id": "ext_audio_kaze",
+          "kind": "audio",
+          "name": "风 · 读咏（示例 04）",
+          "url": "/media/read-kaze.mp3",
+          "mime": "audio/mpeg",
+          "size": 383223,
+          "durationMs": 24007,
+          "startMs": 0,
+          "note": "示例曲目《過ぎ去りし夏》片段"
+        }
+      ],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_read_umi",
+      "name": "咏 · 海",
+      "kana": "よみ · うみ",
+      "typeOverride": null,
+      "note": "示例读咏卡。播放本卡挂载的音频，听者应抢「海」卡。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/read-umi.png",
+        "border": "sumi",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_umi"
+      ],
+      "ext": [
+        {
+          "id": "ext_audio_umi",
+          "kind": "audio",
+          "name": "海 · 读咏（示例 05）",
+          "url": "/media/read-umi.mp3",
+          "mime": "audio/mpeg",
+          "size": 383223,
+          "durationMs": 24007,
+          "startMs": 0,
+          "note": "示例曲目《過ぎ去りし夏》片段"
+        }
+      ],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_read_hoshi",
+      "name": "咏 · 星",
+      "kana": "よみ · ほし",
+      "typeOverride": null,
+      "note": "示例读咏卡。播放本卡挂载的音频，听者应抢「星」卡。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/read-hoshi.png",
+        "border": "sumi",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [
+        "card_hoshi"
+      ],
+      "ext": [
+        {
+          "id": "ext_audio_hoshi",
+          "kind": "audio",
+          "name": "星 · 读咏（示例 06）",
+          "url": "/media/read-hoshi.mp3",
+          "mime": "audio/mpeg",
+          "size": 383223,
+          "durationMs": 24007,
+          "startMs": 0,
+          "note": "示例曲目《過ぎ去りし夏》片段"
+        }
+      ],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_terminal_first",
+      "name": "初局 · 花月",
+      "kana": "しょきょく",
+      "typeOverride": null,
+      "note": "示例终端卡。读取后，将一级映入的六张人物卡实体化到桌面。",
+      "coordinate": null,
+      "appearance": {
+        "image": "/media/art-terminal.png",
+        "border": "kiri",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [],
+      "ext": [],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    },
+    {
+      "id": "card_blank",
+      "name": "空白札",
+      "kana": "",
+      "typeOverride": null,
+      "note": "没有映入、也没有映出的空白卡。",
+      "coordinate": null,
+      "appearance": {
+        "image": null,
+        "border": "none",
+        "showName": true,
+        "crop": {
+          "scale": 1,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "links": [],
+      "ext": [],
+      "createdAt": "2026-12-06T06:49:13+00:00",
+      "updatedAt": "2026-12-06T06:49:13+00:00"
+    }
+  ]
+}

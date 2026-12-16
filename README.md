@@ -1,4 +1,4 @@
-# 可视化歌牌控制器 · V0.2.4
+# 可视化歌牌控制器 · V0.2.5
 
 > 用于控制实体竞技歌牌流程的管理软件，并附带可视化桌面。
 > 牌库、卡牌编辑器、读卡模块、对局配置、桌面与计分，全部跑在本地浏览器中。
@@ -43,6 +43,22 @@ karuta-controller-v0.2.4-test/
 - **每个版本的包各自带一份 `data/`，版本之间互不相通**；换新版本时把旧包的 `data/` 整个复制过去。
 - 构建脚本只清理**本次同名版本**，其它版本的目录和里面的 `data/` 一律保留；同名版本重建前，若 `data/` 里有卡，会先自动备份到 `dist/_backup/`。要清理旧版本请显式加 `--prune`（同样先备份）。
 - 支持 `set PORT=4781` 换端口后再启动。
+
+### 构建静态站（GitHub Pages）
+
+```powershell
+node tools/build-site.mjs     # 生成 docs/（约 7.2 MB）
+node tools/serve-site.mjs     # 本地预览 http://127.0.0.1:4760/
+```
+
+`docs/` 可以直接部署到 GitHub Pages（仓库 Settings → Pages → Source 选 `main` / `docs`），地址为：
+`https://<用户名>.github.io/karuta-controller/`。
+
+- 静态站不含 `/api`：卡库与素材存在**浏览器的 IndexedDB**（每个浏览器各存一份），首次打开自动载入随站点发布的**示例牌组**（`seed/`，程序生成的无版权素材）。
+- 访客可以用「导入终端卡」导入自己的 `.karuta` 卡包；编辑器、批量导入、导出卡包、导出卡图、对局都在浏览器里运行。
+- 静态模式由 `index.html` 里的 `window.__KARUTA_STATIC__ = true` 开启（构建脚本注入）；本地 `node server.mjs` 模式不受影响。
+- `docs/` 里的 `seed-db.json` 与 `media/` 就是示例牌组；改完 `public/` 或 `seed/` 后重新运行 `node tools/build-site.mjs`。
+- 页面使用相对路径，所以能把站点挂在 `/karuta-controller/` 这样的子路径下。
 
 ---
 
@@ -419,13 +435,14 @@ node test/rules.mjs    # 参与者人数下限、管理员不参与计分、音�
 node test/export.mjs   # 导出压缩/无损、256MB 上限、AAC 还原（20 项）
 node test/image-export.mjs  # 多选模式、卡图渲染、zip 打包（20 项）
 node test/desk.mjs     # 桌面多卡布局：顶部可达、可滚到底、少量卡居中（11 项）
+node test/static-site.mjs  # 静态站：示例牌组、IndexedDB 持久化、.karuta 导入（13 项）
 ```
 
 截图输出到 `screenshots/`。测试会自动查找 Edge；如安装在非标准位置，用 `EDGE_PATH` 指向 `msedge.exe`。
 
 > 测试会修改测试牌库：`editor` / `upload` / `edge` / `bundle` / `mapping` / `batch` / `rules` / `export` / `image-export` / `desk` 套件建议每次运行前重置 `test-data`（删除目录后以 `SEED_FORCE=1` 重启 4781），`bundle` 还要求 4782 是空牌库。`smoke` 与 `game` 只读操作，可以直接跑。
 >
-> 当前测试合计 201 项：smoke 12、game 11、rules 26、editor 17、upload 4、edge 4、bundle 16、mapping 27、batch 33、export 20、image-export 20、desk 11。
+> 当前测试合计 214 项：smoke 12、game 11、rules 26、editor 17、upload 4、edge 4、bundle 16、mapping 27、batch 33、export 20、image-export 20、desk 11、static-site 13。
 
 ---
 
@@ -459,6 +476,7 @@ node test/desk.mjs     # 桌面多卡布局：顶部可达、可滚到底、少�
 
 | 版本 | 主要内容 |
 |---|---|
+| **V0.2.5** | 支持纯静态站部署到 GitHub Pages：IndexedDB 存卡库与素材，首次打开载入示例牌组，访客可导入 `.karuta` 卡包；页面改为相对路径，挂在子路径下也能用 |
 | **V0.2.4** | 修复主桌面卡牌较多时顶部几行被裁掉、无法滚动到的问题：内容超出时改为从顶部排列，仍可滚动到底；卡牌较少时保持居中 |
 | **V0.2.3** | 牌库多选卡牌后一键导出卡图：PNG 包含卡面、边框、名字，不含类型角标；多选打包为 zip |
 | **V0.2.2** | 导出卡包时压缩音频：裁到 2 分钟、压到 4 MB 以内（小的保持原样）；另提供「无损导出」保留原始音频；卡包上限 120 MB → 256 MB |
@@ -473,6 +491,6 @@ node test/desk.mjs     # 桌面多卡布局：顶部可达、可滚到底、少�
 
 ## 版本
 
-V0.2.4 · 2026-12
+V0.2.5 · 2026-12
 
 视觉：构成主义（红/黑/米白、斜切、粗衬线牌名）与现代主义信息层级（清晰栅格、状态色、紧凑数据面板）结合。

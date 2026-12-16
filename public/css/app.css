@@ -1,5 +1,5 @@
 /* ==========================================================================
-   可视化歌牌控制器 · V0.2.4
+   可视化歌牌控制器 · V0.2.5
    构成主义 × 现代主义界面
    ========================================================================== */
 
@@ -37,7 +37,7 @@ body {
   min-height: 100vh;
   color: var(--ink);
   background-color: var(--paper);
-  background-image: url("/assets/paper.png");
+  background-image: url("../assets/paper.png");
   background-size: 256px 256px;
   font-family: var(--font-sans);
   font-size: 14px;
@@ -412,7 +412,7 @@ code { font-family: "Cascadia Code", "Consolas", monospace; background: rgba(23,
   margin: 26px 0 30px;
   padding: 18px 24px;
   background: var(--ink);
-  background-image: url("/assets/ink.png");
+  background-image: url("../assets/ink.png");
   background-size: 256px;
   color: var(--paper);
   border-left: 7px solid var(--red);
@@ -1282,7 +1282,7 @@ code { font-family: "Cascadia Code", "Consolas", monospace; background: rgba(23,
   display: flex;
   flex-direction: column;
   background: var(--paper-3);
-  background-image: url("/assets/paper.png");
+  background-image: url("../assets/paper.png");
   background-size: 256px;
   border: 2px solid var(--ink);
   box-shadow: 12px 12px 0 rgba(198, 58, 43, 0.85);
@@ -1595,7 +1595,7 @@ code { font-family: "Cascadia Code", "Consolas", monospace; background: rgba(23,
   padding: 20px;
   color: var(--paper);
   background: var(--ink);
-  background-image: url("/assets/ink.png");
+  background-image: url("../assets/ink.png");
   background-size: 256px;
   border: 1.5px solid var(--ink);
   box-shadow: 8px 8px 0 rgba(198, 58, 43, 0.9);
@@ -1904,7 +1904,7 @@ body[data-view="table"] .view { max-width: none; min-height: 100vh; padding: 0; 
   flex-direction: column;
   color: var(--paper);
   background: #100f0d;
-  background-image: url("/assets/ink.png");
+  background-image: url("../assets/ink.png");
   background-size: 256px;
   overflow: hidden;
 }
@@ -1993,7 +1993,7 @@ body[data-view="table"] .view { max-width: none; min-height: 100vh; padding: 0; 
 .game-btn .icon { width: 13px; height: 13px; }
 
 /* 管理员条 */
-.admin-strip { position: relative; z-index: 4; display: none; background: var(--paper-3); background-image: url("/assets/paper.png"); background-size: 256px; color: var(--ink); border-bottom: 2px solid var(--red); }
+.admin-strip { position: relative; z-index: 4; display: none; background: var(--paper-3); background-image: url("../assets/paper.png"); background-size: 256px; color: var(--ink); border-bottom: 2px solid var(--red); }
 .admin-strip.is-open { display: block; }
 .admin-inner { display: flex; align-items: center; gap: 18px; min-height: 58px; padding: 8px 26px; }
 .admin-inner--idle { justify-content: flex-start; }
@@ -2076,7 +2076,7 @@ body[data-view="table"] .view { max-width: none; min-height: 100vh; padding: 0; 
   display: flex;
   flex-direction: column;
   background: var(--paper);
-  background-image: url("/assets/paper.png");
+  background-image: url("../assets/paper.png");
   background-size: 256px;
   color: var(--ink);
   border: 2px solid var(--ink);
@@ -2264,7 +2264,7 @@ body[data-view="table"] .view { max-width: none; min-height: 100vh; padding: 0; 
   gap: 16px;
   padding: 10px 14px;
   background: var(--paper-3);
-  background-image: url("/assets/paper.png");
+  background-image: url("../assets/paper.png");
   background-size: 256px;
   color: var(--ink);
   border: 2px solid var(--ink);
@@ -2340,7 +2340,7 @@ body[data-view="table"] .view { max-width: none; min-height: 100vh; padding: 0; 
   overflow: auto;
   padding: 30px 34px 28px;
   background: var(--paper-3);
-  background-image: url("/assets/paper.png");
+  background-image: url("../assets/paper.png");
   background-size: 256px;
   color: var(--ink);
   border: 2px solid var(--ink);

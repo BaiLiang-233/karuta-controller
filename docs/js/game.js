@@ -55,6 +55,8 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 /** 参与对局的玩家：管理员不参与计分，也不参与抢牌（V0.2.1） */
 const scorers = () => G.players.filter((player) => player.role !== 'admin');
 const admins = () => G.players.filter((player) => player.role === 'admin');
+/** 单人模式：只有 1 位玩家、且没有管理员 —— 选卡后由系统直接判定（V0.2.6） */
+const soloMode = () => admins().length === 0 && scorers().length === 1;
 
 /* ------------------------------------------------------------------ */
 /* 生命周期                                                            */
@@ -72,6 +74,7 @@ export function gameSnapshot() {
     roundNo: G.roundNo,
     selected: G.selected,
     adminView: G.adminView,
+    solo: soloMode(),
     seconds: G.config?.seconds || null,
     round: G.round ? {
       no: G.round.no,
@@ -108,9 +111,15 @@ export function beginGame(config) {
     toast('至少需要一位玩家才能开局', { kind: 'error' });
     return false;
   }
+  const adminCount = config.players.filter((p) => p.role === 'admin').length;
   const scorerCount = config.players.filter((p) => p.role !== 'admin').length;
-  if (scorerCount < 2) {
-    toast('至少需要 2 位玩家（管理员不参与对局）', { kind: 'error' });
+  // 单人模式：没有管理员时允许 1 位玩家；有管理员时仍要求至少 2 位玩家
+  if (adminCount > 0 && scorerCount < 2) {
+    toast('有管理员时至少需要 1 位管理员 + 2 位玩家', { kind: 'error' });
+    return false;
+  }
+  if (scorerCount < 1) {
+    toast('至少需要一位玩家才能开局', { kind: 'error' });
     return false;
   }
   const dropped = (config.cardIds || []).length - pool.length;
@@ -144,7 +153,8 @@ export function beginGame(config) {
   G.round = null;
   G.roundNo = 0;
   G.history = [];
-  G.adminView = true;
+  // 单人模式没有管理员：默认不显示管理员视角（否则会直接看到答案），也不提供管理员操作
+  G.adminView = !soloMode();
   G.selected = null;
   G.endedReason = '';
   G.dealScheduled = false;
@@ -363,7 +373,7 @@ function paintHeader() {
       <b>${esc(terminalNames.join(' / ') || '—')}</b>
     </div>
     <div class="game-actions">
-      <button class="game-btn ${G.adminView ? 'is-active' : ''}" type="button" data-action="toggle-admin">
+      <button class="game-btn ${G.adminView ? 'is-active' : ''} ${soloMode() ? 'is-hidden' : ''}" type="button" data-action="toggle-admin">
         ${icon('eye')}<span>管理员视角</span>
       </button>
       <button class="game-btn" type="button" data-action="exit">${icon('close')}<span>退出</span></button>
@@ -411,7 +421,7 @@ function audioMarkup() {
 
 function paintAdmin() {
   const strip = G.dom.admin;
-  if (!G.adminView || G.phase === 'idle' || G.phase === 'finished') {
+  if (soloMode() || !G.adminView || G.phase === 'idle' || G.phase === 'finished') {
     strip.className = 'admin-strip';
     strip.innerHTML = '';
     return;
@@ -579,7 +589,11 @@ function paintBoard() {
   else if (G.phase === 'finished') hint = '对局已结束';
   else if (G.phase === 'playing') {
     const lockedCount = scorers().filter((player) => player.locked).length;
-    hint = lockedCount ? `${lockedCount} 位玩家本回合已出局` : '点击卡牌，选择抢到它的玩家';
+    if (soloMode()) {
+      hint = lockedCount ? '本轮已选错，等待下一回合' : '点击卡牌，系统会直接判定是否得分';
+    } else {
+      hint = lockedCount ? `${lockedCount} 位玩家本轮已锁定` : '点击卡牌，选择抢到它的玩家';
+    }
   }
   G.dom.boardFoot.innerHTML = `
     <span>${esc(hint)}</span>
@@ -613,7 +627,7 @@ function paintRails() {
               ${thumbs || '<span class="inv-empty">尚无战利品</span>'}
               ${inv.length > 4 ? `<span class="inv-more">+${inv.length - 4}</span>` : ''}
             </div>
-            ${player.locked ? '<span class="player-locked">本回合出局</span>' : ''}
+            ${player.locked ? '<span class="player-locked">本轮已锁定</span>' : ''}
           </div>
         `;
       }).join('')}
@@ -634,7 +648,8 @@ function paintRails() {
 
 function paintPickbar() {
   const bar = G.dom.pickbar;
-  if (!G.selected || G.phase !== 'playing' || G.round?.status !== 'playing') {
+  // 单人模式：没有管理员，选卡即判定，不显示“判定给哪位玩家”
+  if (soloMode() || !G.selected || G.phase !== 'playing' || G.round?.status !== 'playing') {
     bar.className = 'pickbar';
     bar.innerHTML = '';
     return;
@@ -661,13 +676,13 @@ function paintPickbar() {
           <button class="pick-player ${player.locked ? 'is-locked' : ''}" type="button"
                   data-action="pick" data-player="${player.id}"
                   style="--pcolor:${player.color}" ${player.locked ? 'disabled' : ''}>
-            <i>${index + 1}</i><b>${esc(player.name)}</b><small>${player.locked ? '已出局' : `${player.score} 分`}</small>
+            <i>${index + 1}</i><b>${esc(player.name)}</b><small>${player.locked ? '本轮已锁定' : `${player.score} 分`}</small>
           </button>
         `).join('')}
       </div>
       <button class="pick-cancel" type="button" data-action="cancel-pick" aria-label="取消选择">${icon('close')}</button>
     </div>
-    <p class="pickbar-hint">${available.length ? '按数字键快速判定 · Esc 取消' : '所有玩家本回合均已出局'}</p>
+    <p class="pickbar-hint">${available.length ? '按数字键快速判定 · Esc 取消' : '所有玩家本轮均已锁定，等待下一回合'}</p>
   `;
 }
 
@@ -856,13 +871,13 @@ function wrongPick(player, entry) {
     setTimeout(() => slot.classList.remove('is-wrong'), 650);
   }
   const card = getCard(entry.cardId);
-  toast(`${player.name} 判定错误：「${card?.name || ''}」不是本回合答案 · 本回合出局`, { kind: 'warn', ms: 2600 });
+  toast(`${player.name} 判定错误：「${card?.name || ''}」不是本回合答案 · 本轮锁定`, { kind: 'warn', ms: 2600 });
   sfx.wrong();
   paintRails();
   paintPickbar();
   const allLocked = scorers().every((item) => item.locked);
   if (allLocked) {
-    toast('所有玩家本回合均已出局', { kind: 'warn' });
+    toast('所有玩家本轮均已锁定', { kind: 'warn' });
     setTimeout(() => {
       if (G.round?.status === 'playing') endRoundAsTimeout('allwrong');
     }, 750);
@@ -916,6 +931,15 @@ function selectCard(cardId) {
   const entry = G.table.find((item) => item.cardId === cardId);
   if (!entry || entry.status !== 'table') return;
   if (!scorers().some((player) => !player.locked)) return;
+  // 单人模式：没有管理员时，点卡就由系统直接判定——命中答案计分，否则本轮锁定
+  if (soloMode()) {
+    const player = scorers()[0];
+    if (player.locked) return;
+    sfx.click();
+    if (cardId === G.round.answerId) winCard(player, entry);
+    else wrongPick(player, entry);
+    return;
+  }
   G.selected = G.selected === cardId ? null : cardId;
   sfx.click();
   paintBoard();
@@ -938,6 +962,7 @@ async function onGameClick(event) {
 async function handleAction(action, target) {
   switch (action) {
     case 'toggle-admin':
+      if (soloMode()) break;
       G.adminView = !G.adminView;
       paintHeader();
       paintAdmin();

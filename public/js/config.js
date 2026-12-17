@@ -123,7 +123,7 @@ export function renderConfig(view) {
                 </div>
               </div>
               <div class="param-notes">
-                <span>${icon('clock')}回合结束即判定：抢对得 1 分；抢错本回合出局；无人抢到进入除外区。</span>
+                <span>${icon('clock')}回合结束即判定：抢对得 1 分；抢错本轮锁定（下一回合恢复）；无人抢到进入除外区。</span>
                 <span>${icon('flag')}终局条件：桌面上的卡牌只剩 1 张。</span>
               </div>
             </div>
@@ -234,7 +234,7 @@ export function renderConfig(view) {
       <div class="player-list" id="playerList"></div>
       <button class="btn btn--ghost btn--small" id="addPlayer" type="button" ${cfg.players.length >= 8 ? 'disabled' : ''}>${icon('plus')}添加玩家</button>
       <p class="step-note">${icon('eye')}管理员可查看本回合答案与音频名、暂停音频、结束本回合或直接进入下一回合；<b>管理员不参与计分，也不会被判定为得牌玩家</b>。</p>
-      <p class="step-note">${icon('info')}无管理员时至少 2 位玩家；有管理员时至少 1 位管理员 + 2 位玩家。</p>
+      <p class="step-note">${icon('info')}无管理员时至少 1 位玩家（1 位玩家即单人模式：选卡后由系统直接判定）；有管理员时至少 1 位管理员 + 2 位玩家。</p>
     `;
     const list = body.querySelector('#playerList');
     cfg.players.forEach((player, index) => {
@@ -320,14 +320,14 @@ export function renderConfig(view) {
     else if (valid < 2) reasons.push('有效卡牌不足 2 张');
     if (!cfg.players.length) reasons.push('至少一位参与者');
     if (cfg.players.some((p) => !p.name.trim())) reasons.push('参与者姓名不能为空');
-    if (players.length < 2) {
-      reasons.push(adminList.length
-        ? '至少需要 3 位参与者：1 位管理员 + 2 位玩家'
-        : '至少需要 2 位玩家（管理员不参与对局）');
+    // 单人模式：没有管理员时允许只有 1 位玩家；有管理员时仍要求 1 管理员 + 2 玩家
+    if (adminList.length && players.length < 2) {
+      reasons.push('至少需要 3 位参与者：1 位管理员 + 2 位玩家');
     }
 
     const canStart = reasons.length === 0;
     const adminCount = adminList.length;
+    const isSolo = players.length === 1 && adminCount === 0;
     view.querySelector('#summary').innerHTML = `
       <div class="summary-head">
         <span class="summary-kicker">READY CHECK / 开局检查</span>
@@ -338,7 +338,7 @@ export function renderConfig(view) {
         <div class="summary-row"><span>桌面牌堆</span><b>${valid} 张${invalid ? ` <i>跳过 ${invalid}</i>` : ''}</b></div>
         <div class="summary-row"><span>去重</span><b>${poolData.duplicates || 0} 张</b></div>
         <div class="summary-row"><span>桌面点位</span><b>P × ${valid}</b></div>
-        <div class="summary-row"><span>参与者</span><b>${players.length} 名玩家${adminCount ? ` · ${adminCount} 管理员` : ''}</b></div>
+        <div class="summary-row"><span>参与者</span><b>${players.length} 名玩家${adminCount ? ` · ${adminCount} 管理员` : ''}${isSolo ? ' <i>单人模式</i>' : ''}</b></div>
         <div class="summary-row"><span>每回合</span><b>${cfg.seconds} 秒</b></div>
       </div>
       <div class="summary-positions" aria-hidden="true">
@@ -348,6 +348,7 @@ export function renderConfig(view) {
         ${icon('play')}开始游戏
       </button>
       ${canStart ? '<p class="summary-ok">检查通过，可以开局。</p>' : `<ul class="summary-reasons">${reasons.map((reason) => `<li>${esc(reason)}</li>`).join('')}</ul>`}
+      ${isSolo ? '<p class="summary-note summary-note--solo">单人模式：点击一张卡牌后由系统直接判定是否得分；选错本轮锁定，下一回合恢复。</p>' : ''}
       <p class="summary-note">对局开始后，桌面会按随机顺序实体化卡牌；关闭页面不会丢失牌库。</p>
     `;
 

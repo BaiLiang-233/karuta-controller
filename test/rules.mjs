@@ -35,11 +35,11 @@ try {
 
   check('默认 2 位玩家可直接开局', (await cdp.eval(startDisabled)) === false);
 
-  // 删到 1 位玩家 → 不能开局
+  // 删到 1 位玩家（无管理员）→ 单人模式，允许开局
   await cdp.eval(`document.querySelectorAll('[data-remove]')[1].click()`);
   await sleep(300);
-  check('只剩 1 位玩家时禁止开局', (await cdp.eval(startDisabled)) === true);
-  check('提示至少需要 2 位玩家', (await cdp.eval(reasonsText)).includes('2 位玩家'), await cdp.eval(reasonsText));
+  check('只剩 1 位玩家（无管理员）可开局（单人模式）', (await cdp.eval(startDisabled)) === false);
+  check('摘要标出单人模式', (await cdp.eval(`document.querySelector('#summary').innerText`)).includes('单人模式'));
 
   // 补回 1 位 → 恢复可开局
   await cdp.eval(`document.querySelector('#addPlayer').click()`);
@@ -65,6 +65,17 @@ try {
   await cdp.eval(`(() => { const s=document.querySelectorAll('.player-role'); s[0].value='player'; s[0].dispatchEvent(new Event('change',{bubbles:true})); })()`);
   await sleep(300);
 
+  // 1 玩家 + 1 管理员：有管理员时仍要求 2 位玩家
+  await cdp.eval(`document.querySelectorAll('[data-remove]')[1].click()`);
+  await sleep(300);
+  check('1 玩家 + 1 管理员仍禁止开局', (await cdp.eval(startDisabled)) === true);
+  check('仍提示 1 管理员 + 2 玩家', (await cdp.eval(reasonsText)).includes('1 位管理员 + 2 位玩家'), await cdp.eval(reasonsText));
+
+  // 补回一位玩家 → 2 玩家 + 1 管理员，恢复可开局
+  await cdp.eval(`document.querySelector('#addPlayer').click()`);
+  await sleep(300);
+  check('2 玩家 + 1 管理员恢复可开局', (await cdp.eval(startDisabled)) === false);
+
   /* ---------------- B. 管理员不参与对局 ---------------- */
   await cdp.eval(`(() => { const i=document.querySelector('#secondsInput'); i.value='30'; i.dispatchEvent(new Event('change',{bubbles:true})); })()`);
   await sleep(200);
@@ -81,8 +92,10 @@ try {
   await cdp.eval(`document.querySelector('.board-slot[data-card="${anyCard}"]').click()`);
   await sleep(250);
   const pickNames = await cdp.eval(`[...document.querySelectorAll('.pick-player b')].map((b) => b.textContent)`);
+  const pickIds = await cdp.eval(`[...document.querySelectorAll('.pick-player')].map((b) => b.dataset.player)`);
+  const adminId = snap.players.find((p) => p.role === 'admin')?.id;
   check('判定栏只列玩家', pickNames.length === 2, pickNames.join('/'));
-  check('判定栏不含管理员', !pickNames.includes('玩家 3'), pickNames.join('/'));
+  check('判定栏不含管理员', !pickIds.includes(adminId), pickNames.join('/'));
   await cdp.shot(shot('51-rules-pickbar.png'));
 
   // 抢正确答案 → 玩家 +1，管理员始终 0

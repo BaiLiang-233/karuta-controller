@@ -1,5 +1,5 @@
 /* ==========================================================================
-   可视化歌牌控制器 · V0.2.5
+   可视化歌牌控制器 · V0.2.6
    构成主义 × 现代主义界面
    ========================================================================== */
 
@@ -1887,6 +1887,7 @@ code { font-family: "Cascadia Code", "Consolas", monospace; background: rgba(23,
 .summary-reasons li { position: relative; padding-left: 12px; font-size: 10px; color: var(--red); line-height: 1.8; }
 .summary-reasons li::before { content: ""; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; background: var(--red); }
 .summary-note { padding: 0 20px 18px; font-size: 9px; line-height: 1.8; color: var(--ink-3); }
+.summary-note--solo { color: var(--red); font-weight: 700; }
 
 /* --------------------------------------------------------------------------
    游戏桌面
